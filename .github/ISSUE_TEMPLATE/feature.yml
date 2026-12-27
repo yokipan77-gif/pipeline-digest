@@ -1,6 +1,7 @@
 name: Suggest a change · 建议改进
 description: Describe one task you want to make easier. 说说你希望简化的一个操作。
 title: "[Idea] "
+labels: ["enhancement"]
 body:
   - type: markdown
     attributes:

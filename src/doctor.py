@@ -41,7 +41,7 @@ def diagnose(cfg: Config) -> int:
         if default and Path(default) != Path(exe):
             log("[提示] PATH 中另有 FFmpeg，转码将使用上面列出的版本。")
     except (OSError, DigestError, subprocess.SubprocessError, IndexError):
-        log("[可选] 找不到可用 FFmpeg，处理音视频需安装 .[asr]。")
+        log("[可选] 找不到可用 FFmpeg，处理音视频需安装 .[media] 或 .[asr]。")
     if importlib.util.find_spec("faster_whisper"):
         prepare_cuda()
         try:
@@ -78,7 +78,7 @@ def diagnose(cfg: Config) -> int:
         else:
             log("[可选] 未安装语音依赖，转写文件需要 .[asr]。")
     if importlib.util.find_spec("playwright"):
-        log(f"[icourse] 已安装 Playwright · 浏览器 {cfg['browser']}（未启动）")
+        log(f"[可选 · 复旦 icourse] 已安装 Playwright · 浏览器 {cfg['browser']}（未启动）")
     else:
         log("[可选] 使用 icourse 时请安装 .[browser]。")
     if cfg["mode"] in ("ai", "local"):

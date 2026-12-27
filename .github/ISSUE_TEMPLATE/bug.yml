@@ -1,6 +1,7 @@
 name: Report a bug · 反馈问题
 description: Help us reproduce a problem with a fictional example. 用虚构示例说明如何复现问题。
 title: "[Bug] "
+labels: ["bug"]
 body:
   - type: markdown
     attributes:
@@ -14,12 +15,12 @@ body:
       label: Where did it fail? · 出现问题的步骤
       options:
         - Setup or diagnostics · 安装或环境检查
-        - Fudan icourse sign-in · 复旦 icourse 专用窗口
-        - Local file or HTTPS media · 本地文件或 HTTPS 媒体
+        - Recording, captions or HTTPS media · 录音、字幕或 HTTPS 媒体
         - GPU or CPU transcription · GPU 或 CPU 转写
         - Excerpts or AI notes · 摘录或 AI 总结
         - Report or library search · 报告或跨课检索
         - Batch processing or resume · 批处理或恢复
+        - Optional Fudan icourse sign-in · 可选的复旦 icourse 登录
         - Other · 其他
     validations:
       required: true

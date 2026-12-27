@@ -118,3 +118,153 @@ def test_missing_counters_and_unsafe_names():
     assert stats.public_name("user/files") == "已隐藏"
     assert stats.public_name("ghp_" + "x" * 30) == "已隐藏"
     assert stats.public_name("sample.html") == "sample.html"
+
+
+def test_discussions_use_aggregate_queries(monkeypatch):
+    calls = []
+
+    def run(cmd, **opts):
+        assert cmd[:5] == ["gh", "api", "--hostname", "github.com", "graphql"]
+        query = cmd[-1]
+        assert query.startswith("query=query(")
+        assert not any(key in query for key in ("mutation", "body", "author", "title", "login"))
+        calls.append(query)
+        if len(calls) == 1:
+            repository = {
+                "discussions": {"totalCount": 4},
+                "answered": {"totalCount": 1},
+                "discussionCategories": {
+                    "nodes": [{"slug": "q-a", "id": "SECRET_1"}, {"slug": "ideas", "id": "SECRET_2"}],
+                    "pageInfo": {"hasNextPage": False},
+                },
+            }
+        else:
+            assert len(calls) == 2 and query.count("categoryId:") == 2
+            repository = {"c0": {"totalCount": 3}, "c1": {"totalCount": 1}}
+        return subprocess.CompletedProcess(
+            cmd, 0, json.dumps({"data": {"repository": repository}}).encode()
+        )
+
+    monkeypatch.setattr(stats.subprocess, "run", run)
+    assert stats.discussion_counts(stats.REPO) == {
+        "total": 4,
+        "answered": 1,
+        "categories": {"q-a": 3, "ideas": 1},
+    }
+    assert len(calls) == 2
+
+
+def test_partial_or_unsupported_discussion_counts(monkeypatch):
+    result = {
+        "discussions": {"totalCount": 1},
+        "discussionCategories": {
+            "nodes": [{"id": "1", "slug": "general"}],
+            "pageInfo": {"hasNextPage": False},
+        },
+    }
+    monkeypatch.setattr(stats, "graphql", lambda repo, fields: result)
+    assert stats.discussion_counts(stats.REPO) == {"total": 1, "answered": None, "categories": None}
+    result["discussions"]["totalCount"] = 0
+    assert stats.discussion_counts(stats.REPO)["categories"] == {"general": 0}
+    result["discussionCategories"]["pageInfo"]["hasNextPage"] = True
+    assert stats.discussion_counts(stats.REPO)["categories"] is None
+    result.clear()
+    assert stats.discussion_counts(stats.REPO) is None
+
+
+def sample(day, **extras):
+    return {
+        "repository": stats.REPO,
+        "repository_id": stats.PROJECT_ID,
+        "captured_utc": f"2020-01-{day:02d}T00:00:00Z",
+        **extras,
+    }
+
+
+def test_compare_older_project_snapshot_without_id_and_counter_resets():
+    previous = sample(
+        1,
+        repository=stats.OLD_REPO,
+        stars=4,
+        issues={"trial_reports": 0},
+        views={"count": 60},
+        assets=[
+            {"id": 1, "downloads": 15},
+            {"id": 2, "downloads": 7},
+            {"id": 3, "downloads": 4},
+            {"id": 3, "downloads": 6},
+        ],
+    )
+    previous.pop("repository_id")
+    current = sample(
+        2,
+        stars=3,
+        issues={"trial_reports": 3},
+        discussions={"total": 7, "answered": 2},
+        views={"count": 75},
+        assets=[
+            {"id": 1, "downloads": 20},
+            {"id": 2, "downloads": 3},
+            {"id": 3, "downloads": 8},
+            {"id": 4, "downloads": 10},
+        ],
+    )
+    result = stats.compare(previous, current)
+    assert result["net"]["stars"] == -1 and result["net"]["trial_reports"] == 3
+    assert result["net"]["total"] is None and result["net"]["answered"] is None
+    assert result["downloads"] == {"1": 5, "2": None, "3": None, "4": None}
+    assert "views" not in result["net"] and "clones" not in result["net"]
+
+
+def test_compare_two_snapshots_without_network(monkeypatch, tmp_path, capsys):
+    monkeypatch.setattr(
+        stats, "collect", lambda repo: pytest.fail("offline comparison requested network")
+    )
+    before, after = tmp_path / "before.json", tmp_path / "after.json"
+    before.write_text(json.dumps(sample(1, discussions={"total": 2, "answered": 1})))
+    after.write_text(json.dumps(sample(2, discussions={"total": 5, "answered": 2})))
+    stats.main(["--compare", str(before), "--current", str(after)])
+    text = capsys.readouterr().out
+    assert "+3" in text and "+1" in text
+    assert len(list(tmp_path.iterdir())) == 2
+    with pytest.raises(SystemExit):
+        stats.main(["--current", str(after)])
+
+
+def test_compare_live_with_saved_baseline(monkeypatch, tmp_path):
+    old = tmp_path / "old.json"
+    old.write_text(json.dumps(sample(1, stars=2, private="SECRET")))
+    response = {
+        "repository": stats.REPO,
+        "repository_id": stats.PROJECT_ID,
+        "issues": None,
+        "assets": [],
+        "top_referrers": [],
+        "views": None,
+        "clones": None,
+        "stars": 6,
+        "forks": 0,
+        "discussions": {"total": 2, "answered": 0, "categories": {"ideas": 2}},
+    }
+    monkeypatch.setattr(stats, "collect", lambda repo: response)
+    stats.main(["--compare", str(old), "--out", str(tmp_path)])
+    (report,) = tmp_path.glob("engagement-*.json")
+    data = json.loads(report.read_text(encoding="utf-8"))
+    text = report.with_suffix(".md").read_text(encoding="utf-8")
+    assert data["comparison"]["net"]["stars"] == 4
+    assert "+4" in text and "ideas" in text and "SECRET" not in text + str(data)
+
+
+@pytest.mark.parametrize(
+    "other",
+    [
+        sample(2, repository_id=100),
+        sample(2, repository="other/project", repository_id=None),
+        sample(1),
+        sample(2, captured_utc="invalid"),
+        sample(2, repository_id=True),
+    ],
+)
+def test_compare_rejects_wrong_repo_or_wrong_order(other):
+    with pytest.raises(ValueError):
+        stats.compare(sample(1), other)

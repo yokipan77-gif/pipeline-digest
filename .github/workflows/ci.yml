@@ -45,9 +45,12 @@ jobs:
         run: |
           python -m build
           python -m scripts.validate_release --wheel dist
-          python -m pip install --force-reinstall --no-deps --no-index --find-links dist fudan-pipeline-digest
+          python -m pip install --force-reinstall --no-deps --no-index --find-links dist pipeline-digest
           fudan-digest --demo --output-dir output/wheel-test
-          fudan-digest --demo --output-language en --output-dir output/wheel-test
+          pipeline-digest --demo --output-dir output/wheel-test
+          pipeline-digest --library output/wheel-test
+          python -m pipeline_digest --version
+          python -c "from pathlib import Path; assert (Path('output/wheel-test/demo-en/summary.html').read_bytes() == Path('docs/showcase/simpsons-paradox.en.html').read_bytes())"
 
   browser:
     runs-on: ubuntu-latest

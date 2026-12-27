@@ -1,11 +1,15 @@
-# 使用 Pipeline Digest 2
+# 使用 Pipeline Digest 3
 
 [首页](README.md) · [安装](#setup) · [输入](#source) · [GPU](#gpu) · [模型](#models) · [输出与恢复](#resume) · [排错](#help) · [v1 迁移](docs/MIGRATION.md)
 
 <a id="setup"></a>
 ## 安装与自检
 
-先试 [HTML 示例](https://github.com/yokipan77-gif/fudan_pipeline-digest/releases/download/v2.1.0/preview.html)。它是一个可以保存到本地的完整复习页，示例不含音频。
+[在线体验](https://yokipan77-gif.github.io/pipeline-digest/?lang=zh) · [社区与合作](COMMUNITY.md) · [v2 → v3 升级](docs/MIGRATION.md)
+
+新版 `pipeline-digest` 和 `python -m pipeline_digest` 默认自动识别录音、生成英文报告。本文的兼容入口 `python -m src.pipeline` 和旧命令 `fudan-digest` 保留中文默认值。配置文件和命令行显式传入的设置优先。
+
+先试 [HTML 示例](https://github.com/yokipan77-gif/pipeline-digest/releases/download/v3.0.0/preview.html)。它是一个可以保存到本地的完整复习页，示例不含音频。
 
 源代码需要 Python 3.10 或以上版本，推荐 64 位 Python 3.12。在项目根目录打开终端，先试一条不依赖其他包的命令。
 
@@ -13,11 +17,11 @@
 python -m src.pipeline --demo --open
 ```
 
-默认 `--demo` 复制已整理的中文示例，`--demo --output-language en` 将英文虚构节选送入本机摘录流程。两种方式均不调用模型。[英文互动示例](https://github.com/yokipan77-gif/fudan_pipeline-digest/releases/download/v2.1.0/simpsons-paradox.en.html) · [四段操作演示](docs/DEMOS.md)。要实际测试你的总结服务，请用 `--input src/sample/transcript.json --mode local` 或 `--mode ai`。
+默认 `--demo` 复制已整理的中文示例，`--demo --output-language en` 将英文虚构节选送入本机摘录流程。两种方式均不调用模型。[英文互动示例](https://github.com/yokipan77-gif/pipeline-digest/releases/download/v3.0.0/simpsons-paradox.en.html) · [四段操作演示](docs/DEMOS.md)。要实际测试你的总结服务，请用 `--input src/sample/transcript.json --mode local` 或 `--mode ai`。
 
 ### Windows 桌面
 
-1. 下载 [v2 源码 ZIP](https://github.com/yokipan77-gif/fudan_pipeline-digest/archive/refs/tags/v2.1.0.zip) 并完整解压。不要在压缩包预览中启动脚本。
+1. 下载 [v3 源码 ZIP](https://github.com/yokipan77-gif/pipeline-digest/archive/refs/tags/v3.0.0.zip) 并完整解压。不要在压缩包预览中启动脚本。
 2. 双击 `start.cmd`，点击「体验示例」再点「打开结果」。若找不到 Python，安装带 Tcl/Tk 的 [Python for Windows](https://www.python.org/downloads/windows/)，确保终端能运行 `python --version`。
 3. 只处理 SRT、VTT 或转写 JSON 可省略这一步。要处理音视频或 icourse，打开 `install.cmd`，按 `1` 安装普通版。需要 NVIDIA 运行库且有兼容显卡和驱动时按 `2`，下载量较大。脚本在当前目录创建或沿用 `.venv`，不会全局安装依赖。
 4. 重新打开 `start.cmd`，点击「检查环境」。选择输入、处理方式、语音模型和输出位置。默认在本机摘取原文。点击「停止」后，应用会在当前步骤返回并报告进度时停止，首次下载模型或等待接口时可能需要一些时间。
@@ -39,17 +43,17 @@ python -m src.pipeline --doctor
 | 用途 | 安装命令 |
 | --- | --- |
 | 从源码处理字幕、调用模型、重排笔记 | 无第三方依赖 |
-| 安装命令 `fudan-digest` 和 `fudan-digest-studio` | `python -m pip install .` |
+| 安装命令 `pipeline-digest` 和 `pipeline-digest-studio` | `python -m pip install .` |
 | 本地或 HTTPS 音视频 | `python -m pip install ".[asr]"` |
 | 加上 icourse 浏览器 | `python -m pip install ".[asr,browser]"` |
 | 加上 NVIDIA 运行库 | `python -m pip install ".[asr,browser,cuda]"` |
 
-也可以安装 [Release](https://github.com/yokipan77-gif/fudan_pipeline-digest/releases/tag/v2.1.0) 中的 wheel，然后直接使用 `fudan-digest`。例如在 wheel 所在的目录运行以下命令。
+也可以安装 [Release](https://github.com/yokipan77-gif/pipeline-digest/releases/tag/v3.0.0) 中的 wheel，然后直接使用 `pipeline-digest`。例如在 wheel 所在的目录运行以下命令。
 
 ```bash
-python -m pip install "./fudan_pipeline_digest-2.1.0-py3-none-any.whl[asr,browser]"
-fudan-digest --doctor
-fudan-digest --demo --open
+python -m pip install "./pipeline_digest-3.0.0-py3-none-any.whl[asr,browser]"
+pipeline-digest --doctor
+pipeline-digest --demo --output-language zh --open
 ```
 
 `--doctor` 显示将使用的 FFmpeg、磁盘、可见显卡、可选依赖和模型配置。它不登录、不下载模型，也不验证 API 余额或实际 GPU 推理。缺少可选组件会显示提示，导入字幕不受影响。
@@ -65,6 +69,21 @@ fudan-digest --demo --open
 
 <a id="source"></a>
 ## 输入
+
+### 通用输入与配套字幕
+
+可以把一个本地文件、目录或 HTTPS 媒体直链直接传给 `pipeline-digest`。旧参数 `--input`、`--folder` 和 `--url` 继续可用。
+
+已有对齐的字幕时，只需 FFmpeg 或 `python -m pip install ".[media]"`，可跳过语音模型，保留回听功能。
+
+```bash
+pipeline-digest "讲座.mp4" --captions "讲座.vtt" --output-language zh --open
+pipeline-digest "https://example.org/workshop.mp4" --captions "字幕.srt" --output-language zh
+```
+
+直链是占位示例，请替换。配套字幕接受本地 SRT、VTT 和带时间轴的转写 JSON。每次只能配一条本地或 HTTPS 音视频，不能与整批任务或 `--force-from transcribe` 混用。程序沿用字幕时间，不做自动校时。请确保字幕和录音对应。在桌面端先选好录音来源，更改来源后需要重新选择配套字幕。
+
+同一音视频的语音识别和导入配套字幕任务分目录保存。修改配套字幕后重复原命令，可复用未变的音轨。`--resume` 使用笔记目录内的转写和音轨。
 
 ### 本地文件与文件夹
 
@@ -98,6 +117,8 @@ SRT 和 WebVTT 请使用 UTF-8。JSON 最小例子如下，每句有起止秒数
 导入字幕不会读取同目录的媒体。已有配套音轨时，可将对齐的 `audio.opus` 或 `audio.wav` 放进新生成的笔记目录，然后 `--render` 让复习页出现播放器。请确保音轨与字幕从同一时刻开始。
 
 ### icourse 课程回放
+
+此处为[复旦网课的可选接入示例](docs/integrations/fudan-icourse.md)。普通音视频、字幕与直链不需要这部分设置。
 
 先确认允许下载和转写，按需要连接校园网或校园 VPN。把链接和 ID 占位符换成你有权使用的实际值。URL 两边保留英文双引号。
 
@@ -139,7 +160,7 @@ python -m src.pipeline --input "lecture.mp4" --device cpu --compute-type int8 --
 | `--model` | `large-v3` | 可换 `tiny`、`base`、`small`、`medium`、`turbo` 或本地 CTranslate2 目录。先用小模型检查链路。 |
 | `--compute-type` | `auto` | CUDA 默认 `float16`，CPU 默认 `int8`。显存紧张时可试 `int8_float16`。 |
 | `--batch-size` | `8` | 范围 1–128。推理中遇到显存不足会减半重试当前块，模型本身装不下请换小模型。 |
-| `--language` | `zh` | `en` 用于英语。`auto` 以首个有内容的块识别出的语种继续。 |
+| `--language` | `auto`（新版）或 `zh`（兼容命令） | `en` 用于英语。`auto` 以首个有内容的块识别出的语种继续。 |
 | `--hotwords` | 空 | 最多 400 字的术语提示，不能保证识别准确。 |
 | `--word-timestamps` | 关 | 用词级对齐细化字幕边界，输出仍为句段级，耗时会增加。 |
 | `--audio-format` | `opus` | 浏览器无法播放 Opus 时可选 `wav`，占用更多空间。 |
@@ -151,7 +172,7 @@ python -m src.pipeline --input "lecture.mp4" --device cpu --compute-type int8 --
 
 ## 分开设置录音和笔记语言
 
-`--language` 控制 Whisper 识别的语种，`--output-language` 控制报告、Markdown、批处理索引、跨课检索页和 AI 提示词语言。两项默认均为 `zh`。桌面「处理选项」可单独填写 `en`。命令行提示和桌面控件仍以中文显示。原始转写、摘录、引文与填空会保留原文语言。
+`--language` 控制 Whisper 识别的语种，`--output-language` 控制报告、Markdown、批处理索引、跨课检索页和 AI 提示词语言。新版命令行默认 `auto` 与 `en`，兼容命令默认 `zh` 与 `zh`。桌面可切换中英文，并在处理选项单独指定语种与笔记语言。部分日志和报错仍显示中文。原始转写、摘录、引文与填空会保留原文语言。
 
 ```bash
 python -m src.pipeline --input "lecture.mp4" --language en --output-language en --model small
@@ -271,7 +292,7 @@ python -m src.pipeline --library "COURSE_DIR" --open
 
 | 现象 | 建议操作 |
 | --- | --- |
-| 没有 `fudan-digest` 命令 | 确认使用了安装包的 Python 环境，或者直接在源码目录运行 `python -m src.pipeline`。 |
+| 没有 `pipeline-digest` 命令 | 确认使用了安装包的 Python 环境，或者直接在源码目录运行 `python -m src.pipeline`。 |
 | 环境检查显示多个 FFmpeg | `auto` 优先使用 imageio-ffmpeg。检查实际列出的路径，也可指定 `ffmpeg_path`。 |
 | GPU 可见但提示缺库 | 先在当前虚拟环境安装 `.[asr,cuda]`，重开程序，检查驱动，最后用短音频实测。 |
 | 首次运行卡在模型下载 | 检查 Hugging Face 网络，或指定已完整下载的本地模型目录。首次加载大模型也需要时间。 |

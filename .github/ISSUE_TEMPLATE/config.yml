@@ -1,0 +1,11 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Ask a question · 使用问答
+    url: https://github.com/yokipan77-gif/pipeline-digest/discussions/new?category=q-a
+    about: Ask about setup, supported inputs or reviewing notes. 咨询安装、输入格式或复习方法。
+  - name: Discuss an idea · 交流想法
+    url: https://github.com/yokipan77-gif/pipeline-digest/discussions/categories/ideas
+    about: Compare workflows or explore a possible feature. 比较使用方式或一起探讨新功能。
+  - name: Community and collaboration · 社区交流与合作
+    url: https://github.com/yokipan77-gif/pipeline-digest/discussions/new?category=general
+    about: Start a conversation or propose a study group, workshop or test. 发起讨论，提议共学、工作坊或试用。

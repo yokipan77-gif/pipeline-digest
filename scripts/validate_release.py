@@ -9,7 +9,15 @@ import zipfile
 from html.parser import HTMLParser
 from pathlib import Path
 
-from scripts.showcase import ENGLISH_SAMPLE, SAMPLE, SHOWCASE, english_report, model_example
+from scripts.showcase import (
+    ASSETS,
+    ENGLISH_SAMPLE,
+    SAMPLE,
+    SHOWCASE,
+    english_report,
+    model_example,
+    sample_data,
+)
 from src import __version__
 from src.common import fingerprint, read_json
 from src.jobs import demo
@@ -56,6 +64,10 @@ def main():
     check(
         read_json(SAMPLE / ENGLISH_SAMPLE.name) == read_json(ENGLISH_SAMPLE), "Stale English transcript"
     )
+    check(
+        (ASSETS / "lesson-data.js").read_text(encoding="utf-8") == sample_data(),
+        "Rebuild the interactive example with python -m scripts.showcase",
+    )
     for name in ("qwen3-4b.json", "qwen3-4b.en.json"):
         sample = read_json(SHOWCASE / name)
         checksum = sample.pop("_checksum")
@@ -81,7 +93,7 @@ def main():
                 )
     if args.wheel:
         wheel = args.wheel
-        dist = f"fudan_pipeline_digest-{__version__}"
+        dist = f"pipeline_digest-{__version__}"
         if wheel.is_dir():
             with tarfile.open(wheel / f"{dist}.tar.gz") as source:
                 files = set()
@@ -98,6 +110,10 @@ def main():
                     "start.cmd",
                     "install.cmd",
                     "USAGE.md",
+                    "README.zh-CN.md",
+                    "COMMUNITY.md",
+                    "CODE_OF_CONDUCT.md",
+                    "docs/integrations/fudan-icourse.md",
                     "docs/MIGRATION.md",
                     "docs/DEMOS.md",
                     "docs/assets/find-a-passage.gif",
@@ -113,18 +129,18 @@ def main():
             names = set(archive.namelist())
             for name in names:
                 check(
-                    name.startswith(("fudan_digest/", f"fudan_pipeline_digest-{__version__}.dist-info/"))
+                    name.startswith(("pipeline_digest/", f"pipeline_digest-{__version__}.dist-info/"))
                     and not unwanted.search(name),
                     f"Unexpected file in wheel: {name}",
                 )
             for subdir in ("assets", "sample"):
                 for file in (root / "src" / subdir).glob("*"):
                     check(
-                        f"fudan_digest/{subdir}/{file.name}" in names,
+                        f"pipeline_digest/{subdir}/{file.name}" in names,
                         f"Missing wheel resource: {file.name}",
                     )
                     check(
-                        archive.read(f"fudan_digest/{subdir}/{file.name}") == file.read_bytes(),
+                        archive.read(f"pipeline_digest/{subdir}/{file.name}") == file.read_bytes(),
                         f"Stale resource in wheel: {file.name}",
                     )
     print("Release checks passed.")

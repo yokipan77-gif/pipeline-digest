@@ -1,6 +1,7 @@
 name: Share a trial · 试用反馈
 description: Tell us what worked or where you stopped. 分享一个有用的步骤或卡住的地方。
 title: "[Trial] "
+labels: ["trial"]
 body:
   - type: markdown
     attributes:

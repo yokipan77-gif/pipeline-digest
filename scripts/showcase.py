@@ -4,10 +4,12 @@ Run from the checkout with python -m scripts.showcase [--screenshots].
 """
 
 import argparse
+import json
 import shutil
 import tempfile
 from pathlib import Path
 
+from src.common import read_json, timestamp, write_text
 from src.jobs import demo
 from src.render_html import render_html
 
@@ -16,6 +18,16 @@ SAMPLE = ROOT / "src/sample"
 SHOWCASE = ROOT / "docs/showcase"
 ASSETS = ROOT / "docs/assets"
 ENGLISH_SAMPLE = SHOWCASE / "simpsons-paradox.en.json"
+
+
+def sample_data() -> str:
+    """Only the two bundled fictional transcripts belong on the public site."""
+    samples = {}
+    for lang, file in (("en", ENGLISH_SAMPLE.name), ("zh", "transcript.json")):
+        rows = read_json(SAMPLE / file)["segments"]
+        samples[lang] = [[timestamp(row["start"]), row["text"]] for row in rows]
+    payload = json.dumps(samples, ensure_ascii=False, indent=2).replace("<", r"\u003c")
+    return f"const lessonData = {payload};\n"
 
 
 def english_report(root: Path) -> Path:
@@ -84,6 +96,7 @@ def main():
     shutil.copyfile(SAMPLE / ENGLISH_SAMPLE.name, ENGLISH_SAMPLE)
     with tempfile.TemporaryDirectory() as temp:
         shutil.copyfile(english_report(Path(temp)), ENGLISH_SAMPLE.with_suffix(".html"))
+    write_text(ASSETS / "lesson-data.js", sample_data())
     if args.screenshots:
         screenshots(destination)
 

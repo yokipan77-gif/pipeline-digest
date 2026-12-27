@@ -7,7 +7,7 @@ import os
 import shutil
 import tempfile
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -55,6 +55,7 @@ class Source:
     url: str = ""
     course: str = ""
     sub: str = ""
+    captions: Path | None = None
 
     @classmethod
     def local(cls, path: Path) -> Source:
@@ -64,6 +65,18 @@ class Source:
         kind = "subtitle" if path.suffix.lower() in SUBTITLES else "file"
         uid = fingerprint([kind, os.path.normcase(str(path))])
         return cls(kind, path.stem, uid, file=path)
+
+    def with_captions(self, path: Path) -> Source:
+        """Separate a captioned recording from the ASR job for the same media."""
+        if self.kind not in ("file", "url"):
+            raise DigestError(
+                "Only local or direct media can be paired with captions. 请选择单个音视频。"
+            )
+        path = path.expanduser().resolve()
+        if path.suffix.lower() not in SUBTITLES or not path.is_file():
+            raise DigestError("Use an existing SRT, VTT or transcript JSON file. 未找到可用的配套字幕。")
+        key = fingerprint(["paired", self.uid, os.path.normcase(str(path))])
+        return replace(self, uid=key, captions=path)
 
     @classmethod
     def direct(cls, url: str) -> Source:
@@ -137,12 +150,17 @@ class Runner:
 
     def run(self, source: Source, root: Path) -> Path:
         directory = source.directory(root)
+        captions = source.file if source.kind == "subtitle" else source.captions
+        # Reject broken captions before downloading a recording or starting FFmpeg.
+        imported = load_transcript(captions) if captions else None
         with job_lock(directory):
             state_path = directory / "state.json"
             state = cached(state_path)
             if state and state.get("source") != source.uid:
                 raise DigestError("目录属于其他任务，请指定新的 --output-dir。")
             state.update(source=source.uid, kind=source.kind, version=2)
+            if source.captions:
+                state["paired"] = True
             meta_path = directory / "meta.json"
             meta = cached(meta_path)
             if source.kind == "icourse":
@@ -162,16 +180,18 @@ class Runner:
             write_json(meta_path, meta)
             write_json(state_path, state)
             log(f"[任务] {directory.name}")
-            if source.kind == "subtitle":
-                transcript = load_transcript(source.file)
-                # Don't propagate arbitrary top-level metadata/paths from imported documents.
-                tr = {k: transcript[k] for k in ("duration", "segments")}
+            audio = None if source.kind == "subtitle" else self._prepare_media(source, directory, state)
+            if imported is not None:
+                # Never propagate untrusted metadata, external URLs or paths from a caption file.
+                tr = {k: imported[k] for k in ("duration", "segments")}
                 tr.update(model="字幕", device="import")
+                if audio:
+                    tr["audio_path"] = audio.name
+                    log("[Captions] Using supplied timing. 已使用配套字幕，跳过语音识别。")
                 export_transcript(tr, directory)
-                state["transcript"] = _record(directory / "transcript.json", file_id(source.file))
+                state["transcript"] = _record(directory / "transcript.json", file_id(captions))
                 write_json(state_path, state)
             else:
-                audio = self._prepare_media(source, directory, state)
                 self._transcribe(audio, directory, state)
             return self._finish(directory, meta)
 
@@ -266,6 +286,12 @@ class Runner:
             # A replaced audio track invalidates the old transcript even if the
             # new ASR was interrupted before the final transcript was committed.
             awaiting_asr = bool(state.get("audio")) and not state.get("transcript")
+            if state.get("paired") and (
+                awaiting_asr or not transcript.is_file() or self.options.force == "transcribe"
+            ):
+                raise DigestError(
+                    "Rerun the original command with --captions. 配套字幕任务请用原命令重新导入。"
+                )
             if awaiting_asr or not transcript.is_file() or self.options.force == "transcribe":
                 audio = next(
                     (p for p in audio_paths if p.name == state.get("audio", {}).get("name")), None

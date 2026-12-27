@@ -1,17 +1,26 @@
-# 版本记录
+# Changelog · 版本记录
 
-## [2.1.0](https://github.com/yokipan77-gif/fudan_pipeline-digest/releases/tag/v2.1.0) · 2026-12-26
+## [3.0.0](https://github.com/yokipan77-gif/pipeline-digest/releases/tag/v3.0.0) · 2026-12-27
 
-[English guide](docs/README.en.md) · [54-second tour](https://github.com/yokipan77-gif/fudan_pipeline-digest/releases/download/v2.1.0/pipeline-digest-54s.mp4) · [Try the lesson](https://github.com/yokipan77-gif/fudan_pipeline-digest/releases/download/v2.1.0/simpsons-paradox.en.html)
+[Live demo](https://yokipan77-gif.github.io/pipeline-digest/) · [中文在线试用](https://yokipan77-gif.github.io/pipeline-digest/?lang=zh) · [New short demos](docs/DEMOS.md) · [Upgrade from v2](docs/MIGRATION.md) · [Community](COMMUNITY.md)
+
+- The project is now Pipeline Digest. The new `pipeline-digest` command accepts files, folders and direct HTTPS media. It detects speech language and writes English notes by default. The old CLI alias retains Chinese defaults. The installed Python module changes to `pipeline_digest`.
+- Pair a recording with `--captions` to keep timestamped playback without running a speech model. The standalone `media` extra installs FFmpeg support.
+- New English and Chinese desktop controls, an interactive sample site, Discussions, trial feedback and contribution templates. Maintainers can compare GitHub snapshots locally.
+- 复旦 icourse 作为[可选接入示例](docs/integrations/fudan-icourse.md)继续支持。默认摘录流程、已有目录与旧命令兼容。新增本地配套字幕、桌面语言切换、公开交流与合作入口。
+
+## [2.1.0](https://github.com/yokipan77-gif/pipeline-digest/releases/tag/v2.1.0) · 2026-12-26
+
+[English guide](docs/README.en.md) · [54-second tour](https://github.com/yokipan77-gif/pipeline-digest/releases/download/v2.1.0/pipeline-digest-54s.mp4) · [Try the lesson](https://github.com/yokipan77-gif/pipeline-digest/releases/download/v2.1.0/simpsons-paradox.en.html)
 
 - 新增 `--output-language en` 与桌面笔记语言选项。英文示例、报告、Markdown、自测、AI 提示词、批处理索引和跨课检索使用英文。`--language` 继续控制语音识别，默认行为保持中文。
 - 点击搜索结果的时间展开上下文，保留关键词并可返回匹配列表。跟读播放时会继续高亮相邻原句。
 - 在原句旁添加书签，导出按时间排列的 `review.txt`。收藏仅使用浏览器本地存储，存储受限时可在当前页面临时使用并导出。
-- 发布英文提取示例、[本机 Qwen3 4B 输出](docs/showcase/qwen3-4b.en.md)和[四段演示](docs/DEMOS.md)。新增[双语试用反馈](https://github.com/yokipan77-gif/fudan_pipeline-digest/issues/new?template=trial.yml)及[维护者手动统计](docs/ENGAGEMENT.md)，不在复习页内收集使用数据。
+- 发布英文提取示例、[本机 Qwen3 4B 输出](docs/showcase/qwen3-4b.en.md)和[四段演示](docs/DEMOS.md)。新增[双语试用反馈](https://github.com/yokipan77-gif/pipeline-digest/issues/new?template=trial.yml)及[维护者手动统计](docs/ENGAGEMENT.md)，不在复习页内收集使用数据。
 
 旧笔记可运行 `python -m src.pipeline --render "单节目录"` 更新页面功能。更改生成语言需要用 `--resume` 并指定原总结模式。[语言设置](USAGE.md#分开设置录音和笔记语言)
 
-## [2.0.0](https://github.com/yokipan77-gif/fudan_pipeline-digest/releases/tag/v2.0.0) · 2026-12-24
+## [2.0.0](https://github.com/yokipan77-gif/pipeline-digest/releases/tag/v2.0.0) · 2026-12-24
 
 ### 给 v1 用户
 
@@ -33,6 +42,6 @@
 
 实际校园登录和付费云端调用需在个人授权环境内验证。通用网站入口只接收获准下载的 HTTPS 媒体文件。转写、概括与建议定位都可能出错。[测试与限制](TEST.md)
 
-## [1.0.0](https://github.com/yokipan77-gif/fudan_pipeline-digest/tree/v1.0.0)
+## [1.0.0](https://github.com/yokipan77-gif/pipeline-digest/tree/v1.0.0)
 
 最初的 icourse 录像、本地 faster-whisper、DeepSeek 分段总结与 HTML 报告工作流。

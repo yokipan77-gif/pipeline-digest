@@ -19,7 +19,7 @@ In this fictional statistics lesson, method A wins on both tests, yet B wins ove
 2. Press `/` and search for `weights`. Select **08:32** to read the surrounding explanation.
 3. Bookmark the passage. Under **Saved**, export your review sheet. Then try the second question under **Quiz**.
 
-The demo uses [17 fictional passages](docs/showcase/simpsons-paradox.en.json). Reports made from recordings also have audio playback. [Watch the 54-second tour](docs/DEMOS.md) or [inspect a local Qwen3 4B result](https://yokipan77-gif.github.io/pipeline-digest/showcase/qwen3-4b.en.html).
+The demo uses [17 fictional passages](docs/showcase/simpsons-paradox.en.json). Reports made from recordings also have audio playback. [See the search in 17 seconds](https://github.com/yokipan77-gif/pipeline-digest/releases/download/v3.0.0/quickstart.mp4), [watch the 54-second tour](docs/DEMOS.md) or [inspect a local Qwen3 4B result](https://yokipan77-gif.github.io/pipeline-digest/showcase/qwen3-4b.en.html).
 
 ## Start with what you have
 

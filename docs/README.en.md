@@ -17,7 +17,7 @@ Start with local recordings, subtitles, a timed transcript or a direct HTTPS med
 
 [![Searching the transcript and opening a match in context](assets/find-a-passage.gif)](DEMOS.md)
 
-[Still image of the five results](assets/readme-en.png) · [Download the 54-second tour](https://github.com/yokipan77-gif/pipeline-digest/releases/download/v2.1.0/pipeline-digest-54s.mp4)
+[Still image of the five results](assets/readme-en.png) · [Download the 54-second tour](https://github.com/yokipan77-gif/pipeline-digest/releases/download/v3.0.0/pipeline-digest-54s.mp4)
 
 [Did you find the answer? Tell us where you got stuck or what you would use again.](https://github.com/yokipan77-gif/pipeline-digest/issues/new?template=trial.yml) A sentence is enough. Feedback is public, so please use the fictional lesson.
 

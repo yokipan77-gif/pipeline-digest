@@ -2,7 +2,7 @@
 
 **把网课、讲座、教程和访谈整理成可搜索、可回听的离线笔记。** 搜索一句话，点时间回到原录音，收藏有用的段落，导出自己的复习单。
 
-[在线试用](https://yokipan77-gif.github.io/pipeline-digest/?lang=zh) · [下载正式版](https://github.com/yokipan77-gif/pipeline-digest/releases/tag/v3.0.0) · [使用手册](USAGE.md) · [English](README.md) · [社区交流](https://github.com/yokipan77-gif/pipeline-digest/discussions) · [试用反馈](https://github.com/yokipan77-gif/pipeline-digest/issues/new?template=trial.yml)
+[在线试用](https://yokipan77-gif.github.io/pipeline-digest/?lang=zh) · [17 秒演示](https://github.com/yokipan77-gif/pipeline-digest/releases/download/v3.0.0/quickstart.mp4) · [下载正式版](https://github.com/yokipan77-gif/pipeline-digest/releases/tag/v3.0.0) · [使用手册](USAGE.md) · [English](README.md) · [社区交流](https://github.com/yokipan77-gif/pipeline-digest/discussions) · [试用反馈](https://github.com/yokipan77-gif/pipeline-digest/issues/new?template=trial.yml)
 
 ## 先试一节虚构短课
 

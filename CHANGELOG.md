@@ -2,7 +2,7 @@
 
 ## [3.0.0](https://github.com/yokipan77-gif/pipeline-digest/releases/tag/v3.0.0) · 2026-12-27
 
-[Live demo](https://yokipan77-gif.github.io/pipeline-digest/) · [中文在线试用](https://yokipan77-gif.github.io/pipeline-digest/?lang=zh) · [Upgrade from v2](docs/MIGRATION.md) · [Community](COMMUNITY.md)
+[Live demo](https://yokipan77-gif.github.io/pipeline-digest/) · [中文在线试用](https://yokipan77-gif.github.io/pipeline-digest/?lang=zh) · [New short demos](docs/DEMOS.md) · [Upgrade from v2](docs/MIGRATION.md) · [Community](COMMUNITY.md)
 
 - The project is now Pipeline Digest. The new `pipeline-digest` command accepts files, folders and direct HTTPS media. It detects speech language and writes English notes by default. The old CLI alias retains Chinese defaults. The installed Python module changes to `pipeline_digest`.
 - Pair a recording with `--captions` to keep timestamped playback without running a speech model. The standalone `media` extra installs FFmpeg support.

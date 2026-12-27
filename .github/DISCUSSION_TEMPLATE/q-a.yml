@@ -1,0 +1,18 @@
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This question is **public**. Use fictional examples. Omit real course content, private paths, links, logs and credentials.
+        **问题公开可见**，请用虚构示例，避免提交真实课件、私人路径、链接、日志和凭据。
+  - type: textarea
+    id: question
+    attributes:
+      label: What are you trying to do? · 想完成什么操作
+      description: Include the step where you need help. 请说明在哪一步需要帮助。
+    validations:
+      required: true
+  - type: input
+    id: setup
+    attributes:
+      label: Setup, if relevant · 如有需要，可补充环境
+      placeholder: Pipeline Digest 3.0, Windows, Python 3.12, WebVTT

@@ -70,7 +70,7 @@ def ffmpeg(cfg: Config) -> str:
                 return str(Path(candidate).resolve())
         except (OSError, subprocess.SubprocessError):
             continue
-    raise DigestError("没有找到可用的 FFmpeg，请安装 .[asr] 或指定 ffmpeg_path。")
+    raise DigestError("没有找到可用的 FFmpeg，请安装 .[media] 或指定 ffmpeg_path。")
 
 
 def check_https(url: str) -> None:
@@ -124,7 +124,9 @@ def download_https(url: str, target: Path) -> None:
     try:
         for _ in range(6):
             check_https(url)
-            req = Request(url, headers={"User-Agent": "Fudan-Digest/2", "Accept-Encoding": "identity"})
+            req = Request(
+                url, headers={"User-Agent": "Pipeline-Digest/3", "Accept-Encoding": "identity"}
+            )
             try:
                 response = opener.open(req, timeout=90)
             except HTTPError as exc:

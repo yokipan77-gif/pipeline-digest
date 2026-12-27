@@ -1,5 +1,8 @@
+import time
+
 import pytest
 
+from src import pipeline, studio
 from src.common import DigestError
 from src.config import Config
 from src.studio import Preferences, cloud_credentials
@@ -53,3 +56,101 @@ def test_doctor_without_asr_fails_for_explicit_cuda(monkeypatch, tmp_path):
     monkeypatch.setattr(doctor, "ffmpeg", lambda cfg: "no-such-program")
     assert doctor.diagnose(Config()) == 0
     assert doctor.diagnose(Config({"whisper_device": "cuda"})) == 1
+
+
+@pytest.mark.parametrize(
+    ("name", "expected"),
+    [("Chinese (Simplified)_China", "zh"), ("zh_TW", "zh"), ("en_GB", "en"), (None, "en")],
+)
+def test_desktop_locale(monkeypatch, name, expected):
+    monkeypatch.setattr(studio.locale, "getlocale", lambda: (name, None))
+    assert studio.system_language() == expected
+
+
+def test_english_desktop_defaults_preserve_file_and_session_choices():
+    cfg = Config()
+    auto = studio.language_defaults(cfg, "en")
+    assert (auto["whisper_language"], auto["output_language"]) == ("auto", "en")
+    assert studio.language_defaults(cfg, "zh") is cfg
+    explicit = Config({"whisper_language": "zh", "output_language": "zh"}).override(mode="local")
+    configured = studio.language_defaults(explicit, "en")
+    assert (configured["whisper_language"], configured["output_language"]) == ("zh", "zh")
+    custom = Preferences(language="fr", output_language="en").apply(configured)
+    assert (custom["whisper_language"], custom["output_language"]) == ("fr", "en")
+
+
+def test_desktop_pairs_only_supported_inputs_with_local_captions():
+    for source, value, is_media in (
+        ("Recording or captions", "talk.mp4", True),
+        ("HTTPS 媒体直链", "https://example.test/video.mp4", True),
+        ("Recording or captions", "transcript.SRT", False),
+        ("Folder of files", "videos", False),
+        ("Search across lessons", "notes", False),
+        ("icourse 整门课 ID", "123", False),
+    ):
+        args = studio.arguments(source, value, "Local excerpts", "cuda", "small", "out", "lecture 1.vtt")
+        parsed = pipeline.parse_args(args)
+        if is_media:
+            assert str(parsed.captions) == "lecture 1.vtt"
+            assert not parsed.device and not parsed.model
+        else:
+            assert not parsed.captions
+
+
+def test_native_desktop_language_links_and_offline_demo(monkeypatch, tmp_path):
+    tk = pytest.importorskip("tkinter")
+    try:
+        root = tk.Tk()
+    except tk.TclError:
+        pytest.skip("Tk needs a display")
+    root.withdraw()
+    links = []
+    monkeypatch.setattr(studio.webbrowser, "open", lambda url: links.append(url) or True)
+    monkeypatch.setattr(studio, "system_language", lambda: "en")
+    try:
+        app = studio.Studio(root)
+        root.update_idletasks()
+        assert app.source.current() == 0 and app.demo["text"] == "Try demo"
+        assert app.source["values"][-2].startswith("Fudan icourse")
+        assert app.attach.instate(("disabled",))
+        app.path.set("private recording.mp4")
+        assert app.attach.instate(("!disabled",))
+        app.mode.current(3)
+        app.refresh()
+        assert "cloud provider" in app.privacy["text"]
+        assert "api.deepseek.com" in app.privacy["text"]
+        monkeypatch.setattr("tkinter.filedialog.askopenfilename", lambda **kw: "private captions.vtt")
+        app.attach.invoke()
+        assert app.model.instate(("disabled",))
+        assert "Captions" in app.summary["text"]
+        app.locale.current(1)
+        app.switch_language()
+        assert app.source.get() == "本地文件 / 字幕" and app.mode.get() == "云端 AI"
+        assert app.path.get() == "private recording.mp4" and app.captions == "private captions.vtt"
+        assert not links
+        app.community.invoke()
+        app.feedback.invoke()
+        assert links == [
+            "https://github.com/yokipan77-gif/pipeline-digest/discussions",
+            "https://github.com/yokipan77-gif/pipeline-digest/issues/new/choose",
+        ]
+        app.path.set("different.mp4")
+        assert app.captions == "" and app.model.instate(("readonly",))
+        app.attach.invoke()
+        app.source.current(2)
+        app.refresh()
+        assert not app.captions and not app.caption_row.grid_info()
+        app.destination = str(tmp_path / "reports")
+        for index, folder, state in ((1, "demo", "已完成"), (0, "demo-en", "Done")):
+            app.locale.current(index)
+            app.switch_language()
+            app.demo.invoke()
+            deadline = time.monotonic() + 5
+            while app.busy and time.monotonic() < deadline:
+                root.update()
+                time.sleep(0.01)
+            assert not app.busy and app.status["text"] == state
+            assert app.result == tmp_path / "reports" / folder / "summary.html"
+        assert len(links) == 2
+    finally:
+        root.destroy()

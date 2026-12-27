@@ -1,3 +1,3 @@
-from .pipeline import main
+from .pipeline import cli
 
-raise SystemExit(main())
+raise SystemExit(cli())

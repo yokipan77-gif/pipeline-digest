@@ -1,0 +1,16 @@
+body:
+  - type: markdown
+    attributes:
+      value: |
+        English and Chinese are welcome. This is **public**. Keep real recordings, course details, personal contacts and credentials private.
+        欢迎中文或英文讨论。**帖子公开可见**，请勿公开真实录音、课程详情、个人联系方式或凭据。
+  - type: textarea
+    id: topic
+    attributes:
+      label: Topic or proposal · 讨论话题或合作建议
+      description: |
+        A short note is fine. For collaborations, mention the audience, activity and help you need.
+        分享一个话题即可。若想合作，可以写明参与者、活动和需要的帮助。
+        [Collaboration example · 合作示例](https://github.com/yokipan77-gif/pipeline-digest/blob/main/COMMUNITY.md#collaboration)
+    validations:
+      required: true

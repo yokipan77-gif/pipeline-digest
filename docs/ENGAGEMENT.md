@@ -1,34 +1,47 @@
-# GitHub 进展记录 · Maintainer guide
+# GitHub feedback and traffic · 社区反馈与流量
 
-Pipeline Digest 的复习页不会回传浏览、搜索或答题行为。维护者可以从源码目录单独运行此工具，记录公开反馈和有权查看的 GitHub 指标。它不随笔记处理启动，不发帖，不安排定时任务。
+For maintainers. Pipeline Digest does not track what people study, search, save or answer. This script runs only when invoked from a checkout. It reads GitHub counters, writes local files and never posts messages or schedules outreach.
 
-**For maintainers.** Run the command below from the checkout with Python 3.10+ and an authenticated [GitHub CLI](https://cli.github.com/). It requests aggregate statistics from GitHub and writes private snapshots locally. The notebook itself sends no analytics.
+## Take a snapshot
+
+Use Python 3.10+ and an authenticated [GitHub CLI](https://cli.github.com/manual/gh_api). Run the first command from the repository root. For the other two examples, replace `older.json` and `newer.json` with actual snapshot paths.
 
 ```bash
+# Save a snapshot
 python -m scripts.engagement
+
+# Save a new snapshot with changes since an earlier one
+python -m scripts.engagement --compare output/outreach/older.json
+
+# Print changes between two saved snapshots offline
+python -m scripts.engagement --compare output/outreach/older.json --current output/outreach/newer.json
 ```
 
-默认读取 `yokipan77-gif/fudan_pipeline-digest`。可用 `--repo OWNER/REPO` 指定其他仓库，`--out PATH` 更换目录。默认输出 `output/outreach/engagement-<UTC>.md` 和同名 JSON，Git 已忽略此目录。报告供本地复盘，使用其他目录时也请避免提交原始快照。
+The default repository is `yokipan77-gif/pipeline-digest`. Override it with `--repo OWNER/REPO`. Each live run writes Markdown and JSON to `output/outreach/`, which Git ignores. Override the destination with `--out PATH` and keep these reports private. The offline command only prints a comparison.
 
-工具使用 `gh api` 的 GET 请求。GitHub 流量数据通常需要仓库推送权限，细粒度令牌还需仓库管理信息的读取权限。缺少某项数据时报告显示“不可用”，JSON 计数为 `null`。全部接口失败时工具会退出，不生成空报告。先检查 `gh auth status`、网络和权限，无需向他人提供令牌。详见 [GitHub 流量接口](https://docs.github.com/en/rest/metrics/traffic)。
+**Check the dates.** The older capture must come first. Comparisons use the GitHub repository ID when available in both snapshots. For older files without IDs, the repository names must match. Pipeline Digest also recognizes its pre-rename v2 snapshots when paired with this project's verified repository ID.
 
-## 区分几种统计口径
+## Read the report
 
-| 指标 | 建议读法 |
+| Metric | Interpretation |
 | --- | --- |
-| 浏览与完整克隆 | GitHub 提供过去 14 天的 UTC 数据。仅当返回连续 14 天、每天都有次数且与总数一致时，报告才并列前后各 7 天的次数。去重值只采用 GitHub 给出的整段统计。 |
-| 主要来源 | GitHub 只列出部分来源，更新可能晚于浏览量。仅显示已知公共站点，隐藏其他名称。详见 [GitHub 流量图说明](https://docs.github.com/en/repositories/viewing-activity-and-data-for-your-repository/viewing-traffic-to-a-repository)。 |
-| Star、Fork | 记录采集时的仓库数值。比较两次快照可以看到净变化。 |
-| 发布附件 | 按 [GitHub Releases](https://docs.github.com/en/rest/releases/releases) 列出非草稿版本的各附件累计下载。仅比较相同附件 ID 的两次读数。换版、重新上传或计数下降时重新建立基线。 |
-| 主动反馈 | 在全部可见的打开及已关闭条目中，先按 [GitHub Issues 接口](https://docs.github.com/en/rest/issues/issues) 的 `pull_request` 字段分出 PR。再对账号类型为 `User`、仓库关系非 `OWNER`、标题以 `[Trial] ` 开头的 Issue 计数。剩余条目归到其他 Issue。 |
+| [Discussions](https://docs.github.com/en/graphql/guides/using-the-graphql-api-for-discussions) | Up to two read-only GraphQL queries fetch totals, discussions marked answered and counts by category. The script does not request post titles, bodies, authors or comments. Some categories have no accepted answers. |
+| [Trial reports, other issues and PRs](https://docs.github.com/en/rest/issues/issues) | All visible open and closed items. After separating PRs, the script counts `[Trial] ` issues opened by ordinary non-owner accounts. The CLI returns only categories to the script. Check for duplicates and incomplete attempts manually. |
+| Stars, forks and community counts | The change column shows net changes. Retitling an issue or removing an accepted answer can reduce a count. |
+| [Release downloads](https://docs.github.com/en/rest/releases/releases) | Cumulative counters for published assets. A delta requires the same asset ID in both snapshots and a nondecreasing count. New or replaced assets need a new baseline. |
+| [Traffic](https://docs.github.com/en/rest/metrics/traffic) | GitHub provides rolling 14-day UTC windows. Only complete, consecutive days matching the total are split into two seven-day groups. Overlapping windows have no delta. Never add daily unique counts. |
+| [Referrers](https://docs.github.com/en/repositories/viewing-activity-and-data-for-your-repository/viewing-traffic-to-a-repository) | GitHub lists a subset of sources. The script hides names outside a small list of public services. |
 
-快照不保存账户资料、Issue 正文、标题、URL、来源路径或认证信息。试用反馈按条目计数，标题变动会影响结果。请人工查看用户是否完成任务并排除重复报告。下载和克隆可包含维护者测试、自动化和重复操作，无法据此判断安装成功、独立用户或留存。
+Missing or incomparable counters appear as `N/A` in Markdown and `null` in JSON. If all requests fail, the script exits without creating a report. Check `gh auth status` and repository permissions. Traffic access is restricted and fine-grained tokens need read access to repository administration for those endpoints. Keep credentials private.
 
-## 每周复盘
+## Review a community trial
 
-1. 发布或分享前留一次快照。事先确认受众、范围和社区规则，征得必要许可。每次只问一个可验证的问题，例如“搜索 `weights` 后，能否在 `08:32` 找到两组通过率？”。
-2. 用本地表格记录 UTC 日期、社区、版本、演示任务、有效讨论数、自报成功与受阻数、重复出现的问题和下一步。只记汇总，未知留空。无需保存姓名、私信或教学材料。
-3. 每周固定时间再运行一次。查看互不重叠日期的浏览和克隆次数、同一附件的下载增量，以及新增反馈和贡献。滚动窗口有重叠，禁止把多次快照或每日去重值相加。来源可能缺失，避免把访客变化直接归因于某次分享。
-4. 选一个反复出现的阻碍，用虚构课程复现。修复后在相同任务上重新确认。若无人回复，记录“尚无反馈”，保留待验证的问题。
+Agree on the audience, channel, wording and scope before posting. Check the community rules. Ask whether someone completed one specific task, such as finding and saving a passage. Once a week, compare aggregate counts, review voluntary feedback, choose one blocker to fix and repeat the task. Downloads and clones can include automation and maintainer checks. They cannot establish usage, retention or time saved.
 
-可将结论压缩为一行，标明日期、分享范围、观察到的试用结果、最大障碍和下次验证计划。若需要量化节省的时间，请收集自愿报告的同类复习任务耗时和样本数。演示视频时长不能用作性能数据。
+## 中文速查
+
+复习页不回传学习记录。维护者可在项目根目录用上方命令手动采集 GitHub 汇总数据。默认将 Markdown 和 JSON 保存在 Git 已忽略的 `output/outreach/`。`--compare` 接上一次快照，额外指定 `--current` 就能离线比较两份本地文件。较早的快照放在前面，支持本项目改名前的 v2 快照。
+
+- 讨论区按分类统计帖子，并列出已采纳答案的帖子数。试用反馈统计的是普通非仓库所有者账号提交的 `[Trial] ` Issue。含已关闭条目，需人工核对重复和实际完成情况。
+- 只比较相同附件 ID 的下载增量。浏览与克隆按 UTC 显示滚动 14 天数据，重叠窗口不做差，也不累加每日去重值。`N/A` 表示缺失或口径不同。数据可能包含维护者测试或自动任务，不能推算安装量或留存。
+- 发帖前先确认渠道、范围与社区规则。按周汇总实际尝试、完成和受阻情况，只记录必要的汇总与改进方向。选择一个常见障碍，用虚构材料复测。统计脚本不会代发消息或自动开始推广。

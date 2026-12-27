@@ -1,5 +1,5 @@
-include config.example.json requirements.txt start.cmd install.cmd TEST.md USAGE.md CHANGELOG.md SECURITY.md CONTRIBUTING.md
-recursive-include docs *.md *.html *.png *.gif
+include config.example.json requirements.txt start.cmd install.cmd TEST.md USAGE.md CHANGELOG.md SECURITY.md CONTRIBUTING.md COMMUNITY.md CODE_OF_CONDUCT.md README.zh-CN.md
+recursive-include docs *.md *.html *.png *.gif *.js *.css *.svg
 include docs/showcase/simpsons-paradox.en.json docs/showcase/qwen3-4b.json docs/showcase/qwen3-4b.en.json
 recursive-include scripts *.py
 recursive-include tests *.py

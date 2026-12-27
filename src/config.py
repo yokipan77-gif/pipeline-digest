@@ -58,6 +58,7 @@ RANGES = {
 class Config:
     def __init__(self, data: dict[str, Any] | None = None, *, root: Path | None = None) -> None:
         self.root = (root or Path.cwd()).resolve()
+        self._explicit = set(data or {})
         self._data = {**DEFAULTS, **(data or {})}
         for name, (low, high) in RANGES.items():
             if name in self._data:
@@ -89,9 +90,14 @@ class Config:
     def get(self, name: str, default: Any = None) -> Any:
         return self._data.get(name, default)
 
+    def was_set(self, key: str) -> bool:
+        """Whether a file or caller explicitly selected the value, even if equal to a default."""
+        return key in self._explicit
+
     def override(self, **changes) -> Config:
         changes = {k: v for k, v in changes.items() if v is not None}
-        return Config({**self._data, **changes}, root=self.root)
+        explicit = {key: self[key] for key in self._explicit}
+        return Config({**explicit, **changes}, root=self.root)
 
     def path(self, value: str) -> Path:
         return (self.root / Path(value).expanduser()).resolve()

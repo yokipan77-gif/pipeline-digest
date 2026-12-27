@@ -311,3 +311,24 @@ def test_save_export_and_remove_passages(page, tmp_path, private):
         page.locator(".saved-row .pin").first.click()
     assert page.locator("#empty-saved").is_visible() and page.locator("#export-saved").is_hidden()
     assert page.locator("[data-tab=saved]").evaluate("e => e===document.activeElement")
+
+
+@pytest.mark.parametrize(("language", "width", "count"), [("en", 1280, 5), ("zh", 360, 4)])
+def test_public_demo_is_local_and_opens_the_selected_passage(page, language, width, count):
+    page.set_viewport_size({"width": width, "height": 820})
+    external = []
+    errors = []
+    page.on("request", lambda req: external.append(req.url) if req.url.startswith("http") else None)
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    url = (Path(__file__).resolve().parents[1] / "docs/index.html").as_uri()
+    page.goto(url + "?lang=" + language)
+    assert page.locator(".hit").count() == count
+    assert page.evaluate("document.body.scrollWidth<=innerWidth")
+    page.locator("#query").fill("<img src=x onerror=alert(1)>")
+    assert not page.locator(".hit").count()
+    page.locator("#reset").click()
+    assert page.locator(".hit").count() == count
+    page.locator("#query").fill("60%")
+    page.locator(".hit").click()
+    page.locator("#seg-13.current").wait_for()
+    assert page.url.endswith("#seg-13") and not external and not errors

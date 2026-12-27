@@ -5,7 +5,7 @@ set "EXTRAS=asr,browser"
 if /i "%~1"=="--gpu" goto gpu
 if /i "%~1"=="--standard" goto setup
 echo Pipeline Digest ^| This installs Python packages in .venv inside this folder.
-echo [1] Audio, video, and icourse. Choose this if CUDA libraries are already installed.
+echo [1] Audio, video, captions and optional browser support. Includes CPU transcription.
 echo [2] Same tools plus NVIDIA CUDA 12 libraries. Requires a compatible NVIDIA driver.
 echo [3] Exit. Reading the demo and importing subtitles need no extra packages.
 choice /C 123 /N /M "Choose 1, 2, or 3: "

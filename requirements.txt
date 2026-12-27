@@ -1,2 +1,2 @@
-# Full media + icourse support. Use "pip install ." for the lightweight CLI.
+# Media + optional browser integration. Use "pip install ." for the lightweight CLI.
 .[asr,browser]

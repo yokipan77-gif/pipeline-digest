@@ -2,40 +2,48 @@
 
 from __future__ import annotations
 
+import locale
 import queue
 import sys
 import threading
 import webbrowser
 from dataclasses import dataclass
+from pathlib import Path
 from urllib.parse import urlsplit
 
 from . import __version__, pipeline
+from . import studio_labels as labels
 from .common import DigestError, public_error, reporter
 from .config import Config, load_config
+from .download import MEDIA_EXTENSIONS
+from .transcript import SUBTITLES
 
-SOURCES = {
-    "本地文件 / 字幕": "--input",
-    "icourse 单节链接": "",
-    "icourse 整门课 ID": "--course-id",
-    "HTTPS 媒体直链": "--url",
-    "批量处理文件夹": "--folder",
-    "从笔记目录续跑": "--resume",
-    "重新排版已有笔记": "--render",
-    "复制升级 v1 笔记": "--migrate",
-    "创建跨课检索页": "--library",
-}
-MODES = {
-    "原文摘录（本机）": "extractive",
-    "仅转写（本机）": "transcript",
-    "本机大模型": "local",
-    "云端 AI": "ai",
-}
-NOTICES = {
-    "extractive": "本机选择原句和生成填空题。首次转写可能需要下载 Whisper 模型。",
-    "transcript": "只转写、导出字幕和可检索的逐字稿。首次转写可能需要下载模型。",
-    "local": "转写和笔记将交给配置的本机模型服务。请先启动服务并确认它的数据处理方式。",
-    "ai": "转写和笔记将发送至配置的云端模型，可能产生费用。请确认内容允许外发。",
-}
+# Retain the original Chinese arguments for scripts that use this helper directly.
+SOURCES = {label: key for key, pair in labels.SOURCES.items() for label in pair}
+SOURCES.update({"icourse 单节链接": "", "icourse 整门课 ID": "--course-id"})
+MODES = {label: key for key, pair in labels.MODES.items() for label in pair}
+DEFAULT = ("Default", "配置默认")
+REPOSITORY = "https://github.com/yokipan77-gif/pipeline-digest"
+COMMUNITY = REPOSITORY + "/discussions"
+FEEDBACK = REPOSITORY + "/issues/new/choose"
+
+
+def system_language() -> str:
+    try:
+        name = (locale.getlocale()[0] or "").lower()
+    except (ValueError, locale.Error):
+        name = ""
+    return "zh" if name.startswith(("zh", "chinese")) else "en"
+
+
+def language_defaults(cfg: Config, language: str) -> Config:
+    """English sessions detect speech automatically. Never replace configured choices."""
+    if language != "en":
+        return cfg
+    return cfg.override(
+        whisper_language=None if cfg.was_set("whisper_language") else "auto",
+        output_language=None if cfg.was_set("output_language") else "en",
+    )
 
 
 @dataclass(frozen=True)
@@ -79,19 +87,40 @@ def cloud_credentials(cfg: Config, prompt) -> Config | None:
     return cfg.override(**{field: key.strip()})
 
 
-def arguments(source: str, value: str, mode: str, device: str, model: str, output: str) -> list[str]:
+def accepts_captions(kind: str, value: str) -> bool:
+    value = value.strip().strip('"')
+    return (kind == "--url" and value.lower().startswith("https://")) or (
+        kind == "--input" and Path(value).suffix.lower() in MEDIA_EXTENSIONS
+    )
+
+
+def is_subtitle(kind: str, value: str) -> bool:
+    return kind == "--input" and Path(value.strip().strip('"')).suffix.lower() in SUBTITLES
+
+
+def arguments(
+    source: str, value: str, mode: str, device: str, model: str, output: str, captions: str = ""
+) -> list[str]:
     kind = SOURCES[source]
     value = value.strip().strip('"')
     if not value or value.startswith("-"):
-        raise DigestError("请先选择文件、目录或粘贴链接和课程 ID。")
+        raise DigestError(
+            "Choose a file or folder, or enter a link or course ID."
+            if source == labels.SOURCES[kind][0]
+            else "请先选择文件、目录或粘贴链接和课程 ID。"
+        )
     args = [kind, value] if kind else [value]
     if kind == "--course-id":
         args.append("--all")
+    paired = bool(captions and accepts_captions(kind, value))
+    if paired:
+        args.extend(["--captions", captions])
     if kind not in ("--render", "--migrate", "--library"):
         args.extend(["--mode", MODES[mode]])
-        if device != "配置默认":
+        asr = not paired and not is_subtitle(kind, value)
+        if asr and device not in DEFAULT:
             args.extend(["--device", device, "--compute-type", "auto"])
-        if model != "配置默认":
+        if asr and model not in DEFAULT:
             args.extend(["--model", model])
     if output and kind not in ("--resume", "--render", "--library"):
         args.extend(["--output-dir", output])
@@ -110,16 +139,24 @@ class Studio:
         self.result = None
         self.destination = ""
         self.preferences = Preferences()
+        self.language = system_language()
+        self.state = "ready"
+        self.static = {}
+        self.captions = ""
+        self.previous_kind = "--input"
+        self.note_summary = self.speech_summary = ""
+        self.path = tk.StringVar(root)
         self.root.title(f"Pipeline Digest　·　{__version__}")
-        self.root.geometry("810x680")
-        self.root.minsize(680, 605)
+        height = min(730, max(620, self.root.winfo_screenheight() - 105))
+        self.root.geometry(f"875x{height}")
+        self.root.minsize(740, 620)
         self.root.configure(bg="#f7f9f6")
         self.root.protocol("WM_DELETE_WINDOW", self.close)
         self.root.option_add("*Font", ("Microsoft YaHei UI", 10))
         frame = tk.Frame(root, bg="#f7f9f6", padx=28, pady=20)
         frame.pack(fill="both", expand=True)
         frame.columnconfigure(1, weight=1)
-        frame.rowconfigure(9, weight=1)
+        frame.rowconfigure(10, weight=1)
         style = ttk.Style(root)
         if "clam" in style.theme_names():
             style.theme_use("clam")
@@ -134,71 +171,92 @@ class Studio:
         style.configure("TEntry", padding=(7, 7))
         style.configure("TProgressbar", thickness=4, background="#007764", troughcolor="#dde7df")
 
-        def label(text, row, col=0, **kw):
-            item = tk.Label(frame, text=text, bg="#f7f9f6", fg="#344740", anchor="w", **kw)
-            item.grid(row=row, column=col, padx=(0, 12), pady=6, sticky="w")
+        style.configure("Link.TButton", foreground="#006b58", background="#f7f9f6", padding=(8, 5))
+
+        def named(widget, en, zh):
+            self.static[widget] = (en, zh)
+            return widget
+
+        def label(en, zh, row):
+            item = named(tk.Label(frame, bg="#f7f9f6", fg="#344740", anchor="w"), en, zh)
+            item.grid(row=row, column=0, padx=(0, 12), pady=6, sticky="w")
             return item
 
-        def combo(parent, options, width):
-            item = ttk.Combobox(parent, values=list(options), width=width, state="readonly")
-            item.current(0)
+        def combo(parent, width, options=()):
+            item = ttk.Combobox(parent, values=options, width=width, state="readonly")
+            if options:
+                item.current(0)
             return item
 
-        def row(number):
+        def row(number, full=False):
             holder = tk.Frame(frame, bg="#f7f9f6")
-            holder.grid(row=number, column=1, sticky="ew", pady=5)
+            holder.grid(
+                row=number, column=0 if full else 1, columnspan=2 if full else 1, sticky="ew", pady=5
+            )
             return holder
 
+        def button(parent, en, zh, command, **kw):
+            return named(ttk.Button(parent, command=command, **kw), en, zh)
+
+        def muted(parent, **kw):
+            return tk.Label(parent, fg="#54685e", bg="#f7f9f6", anchor="w", **kw)
+
+        header = row(0, True)
         title = tk.Label(
-            frame, text="Pipeline Digest", font=("Segoe UI", 22, "bold"), fg="#006b58", bg="#f7f9f6"
+            header, text="Pipeline Digest", font=("Segoe UI", 22, "bold"), fg="#006b58", bg="#f7f9f6"
         )
-        title.grid(row=0, column=0, columnspan=2, sticky="w", pady=(0, 12))
-        actions = tk.Frame(frame, bg="#f7f9f6")
-        actions.grid(row=0, column=1, sticky="e")
-        self.doctor = ttk.Button(actions, text="检查环境", command=lambda: self.start("--doctor"))
-        self.doctor.pack(side="left", padx=8)
-        self.demo = ttk.Button(actions, text="体验示例", command=lambda: self.start("--demo"))
-        self.demo.pack(side="left")
-        label("输入类型", 1)
+        title.pack(side="left")
+        self.locale = combo(header, 11, ["English", "简体中文"])
+        self.locale.current(int(self.language == "zh"))
+        self.locale.pack(side="right")
+        self.locale.bind("<<ComboboxSelected>>", self.switch_language)
+        self.demo = button(header, "Try demo", "体验示例", lambda: self.start("--demo"))
+        self.demo.pack(side="right", padx=8)
+        self.doctor = button(header, "Check setup", "检查环境", lambda: self.start("--doctor"))
+        self.doctor.pack(side="right")
+        label("Task", "输入类型", 1)
         top = row(1)
-        self.source = combo(top, SOURCES, 21)
+        self.source = combo(top, 26)
         self.source.pack(side="left")
         self.source.bind("<<ComboboxSelected>>", self.refresh)
-        self.hint = tk.Label(top, text="", fg="#54685e", bg="#f7f9f6", anchor="w")
+        self.hint = muted(top, wraplength=345, justify="left")
         self.hint.pack(side="left", padx=10)
-        label("来源", 2)
+        label("Source", "来源", 2)
         entry = row(2)
-        self.location = ttk.Entry(entry)
+        self.location = ttk.Entry(entry, textvariable=self.path)
         self.location.pack(side="left", fill="x", expand=True)
-        self.choose = ttk.Button(entry, text="选择…", command=self.select)
+        self.choose = button(entry, "Browse…", "选择…", self.select)
         self.choose.pack(side="left", padx=(10, 0))
-        label("处理方式", 3)
-        settings = row(3)
-        self.mode = combo(settings, MODES, 19)
-        self.mode.pack(side="left")
+        self.caption_label = label("Captions", "配套字幕", 3)
+        self.caption_row = row(3)
+        self.caption_status = muted(self.caption_row, width=1)
+        self.caption_status.pack(side="left", fill="x", expand=True)
+        self.attach = ttk.Button(self.caption_row, command=self.select_captions)
+        self.attach.pack(side="right")
+        label("Notes", "处理方式", 4)
+        settings = row(4)
+        settings.columnconfigure(0, weight=1)
+        self.mode = combo(settings, 16)
+        self.mode.grid(row=0, column=0, sticky="ew")
         self.mode.bind("<<ComboboxSelected>>", self.refresh)
-        tk.Label(settings, text="设备", bg="#f7f9f6").pack(side="left", padx=(14, 5))
-        self.device = combo(settings, ["配置默认", "auto", "cuda", "cpu"], 9)
-        self.device.pack(side="left")
-        tk.Label(settings, text="语音模型", bg="#f7f9f6").pack(side="left", padx=(14, 5))
-        self.model = combo(
-            settings, ["配置默认", "tiny", "base", "small", "medium", "turbo", "large-v3"], 10
-        )
-        self.model.pack(side="left")
-        self.privacy = label("", 4, 1, justify="left", wraplength=560)
-        label("输出位置", 5)
-        out = row(5)
-        self.dest = tk.Label(
-            out, text="使用配置目录，默认 ./output", anchor="w", bg="#f7f9f6", fg="#54685e"
-        )
+        named(muted(settings), "Device", "设备").grid(row=0, column=1, padx=(14, 5))
+        self.device = combo(settings, 9)
+        self.device.grid(row=0, column=2)
+        named(muted(settings), "Whisper", "语音模型").grid(row=0, column=3, padx=(14, 5))
+        self.model = combo(settings, 10)
+        self.model.grid(row=0, column=4)
+        self.privacy = muted(frame, justify="left", wraplength=565)
+        self.privacy.grid(row=5, column=1, pady=(2, 6), sticky="ew")
+        self.privacy.bind("<Configure>", lambda e: self.privacy.config(wraplength=max(260, e.width - 4)))
+        label("Output", "输出位置", 6)
+        out = row(6)
+        self.dest = muted(out, width=1)
         self.dest.pack(side="left", fill="x", expand=True)
-        self.change = ttk.Button(out, text="更改…", command=self.select_output)
+        self.change = button(out, "Change…", "更改…", self.select_output)
         self.change.pack(side="right")
-        buttons = tk.Frame(frame, bg="#f7f9f6")
-        buttons.grid(row=6, column=0, columnspan=2, sticky="ew", pady=(16, 10))
+        buttons = row(7, True)
         self.go = tk.Button(
             buttons,
-            text="开始处理",
             command=self.start,
             padx=23,
             pady=8,
@@ -209,16 +267,19 @@ class Studio:
             activeforeground="white",
         )
         self.go.pack(side="left")
-        self.cancel = ttk.Button(buttons, text="停止", command=self.request_stop, state="disabled")
+        self.cancel = button(buttons, "Stop", "停止", self.request_stop, state="disabled")
         self.cancel.pack(side="left", padx=8)
-        self.options = ttk.Button(buttons, text="处理选项…", command=self.configure)
+        self.options = button(buttons, "Options…", "处理选项…", self.configure)
         self.options.pack(side="left")
-        self.view = ttk.Button(buttons, text="打开结果", command=self.open_result, state="disabled")
+        self.view = button(buttons, "Open result", "打开结果", self.open_result, state="disabled")
         self.view.pack(side="right")
         self.bar = ttk.Progressbar(frame, mode="indeterminate")
-        self.bar.grid(row=7, column=0, columnspan=2, sticky="ew")
-        self.status = label("准备就绪", 8)
-        self.status.grid_configure(columnspan=2)
+        self.bar.grid(row=8, column=0, columnspan=2, sticky="ew", pady=(6, 0))
+        status = row(9, True)
+        self.status = muted(status)
+        self.status.pack(side="left")
+        self.summary = muted(status)
+        self.summary.pack(side="right")
         self.log = tk.Text(
             frame,
             bg="#172c27",
@@ -226,110 +287,221 @@ class Studio:
             font=("Microsoft YaHei UI", 10),
             relief="flat",
             state="disabled",
-            height=8,
+            height=6,
+            width=1,
             padx=14,
             pady=12,
             wrap="word",
         )
-        self.log.grid(row=9, column=0, columnspan=2, sticky="nsew")
-        self.append("第一次使用可点「体验示例」。不需要校园登录、模型或 API Key。")
-        self.append("请只处理已获授权的内容。模型和云端密钥的配置方法见 USAGE.md。")
-        self.refresh()
+        self.log.grid(row=10, column=0, columnspan=2, sticky="nsew")
+        links = row(11, True)
+        named(
+            muted(links),
+            "GitHub posts are public. Keep course files private.",
+            "GitHub 讨论与反馈均公开，请勿上传私人资料。",
+        ).pack(side="left")
+        self.feedback = button(
+            links, "Feedback ↗", "反馈 ↗", lambda: self.open_link(FEEDBACK), style="Link.TButton"
+        )
+        self.feedback.pack(side="right")
+        self.community = button(
+            links, "Community ↗", "社区 ↗", lambda: self.open_link(COMMUNITY), style="Link.TButton"
+        )
+        self.community.pack(side="right")
+        self.path.trace_add("write", self.path_changed)
+        self.started = False
+        self.switch_language()
         self.root.after(100, self.drain)
+
+    def t(self, en, zh):
+        return zh if self.language == "zh" else en
+
+    def switch_language(self, event=None):
+        self.language = "zh" if self.locale.current() == 1 else "en"
+        for widget, pair in self.static.items():
+            widget.config(text=self.t(*pair))
+        for box, choices in (
+            (self.source, [self.t(*pair) for pair in labels.SOURCES.values()]),
+            (self.mode, [self.t(*pair) for pair in labels.MODES.values()]),
+            (self.device, [self.t(*DEFAULT), "auto", "cuda", "cpu"]),
+            (self.model, [self.t(*DEFAULT), "tiny", "base", "small", "medium", "turbo", "large-v3"]),
+        ):
+            index = max(0, box.current())
+            box.config(values=choices)
+            box.current(index)
+        if not self.started:
+            self.log.config(state="normal")
+            self.log.delete("1.0", "end")
+            self.append(
+                self.t(
+                    "Choose Try demo for an offline sample. No account, model or API key is needed.",
+                    "第一次使用可点「体验示例」。不需要登录、模型或 API Key。",
+                )
+            )
+            self.append(
+                self.t(
+                    "Use only material you have permission to process. Some log entries are in Chinese.",
+                    "请只处理已获授权的内容。模型和云端密钥的配置方法见 USAGE.md。",
+                )
+            )
+        self.set_status(self.state)
+        self.refresh()
+
+    def set_status(self, state):
+        self.state = state
+        self.status.config(text=self.t(*labels.STATUS[state]))
+
+    def open_link(self, url):
+        try:
+            if webbrowser.open(url):
+                return
+        except (OSError, webbrowser.Error):
+            pass
+        self.append(self.t("Open this link in a browser. ", "请在浏览器中打开此地址。") + url)
+
+    def path_changed(self, *_):
+        self.captions = ""
+        self.refresh_captions()
+
+    def refresh_captions(self):
+        kind = SOURCES[self.source.get()]
+        value = self.path.get()
+        subtitle = is_subtitle(kind, value)
+        if kind in ("--input", "--url") and not subtitle:
+            self.caption_label.grid()
+            self.caption_row.grid()
+            self.caption_status.config(
+                text=self.captions[-60:]
+                or self.t(
+                    "Optional · use local SRT, VTT or JSON instead of speech recognition.",
+                    "可选 · 使用本地 SRT、VTT 或转写 JSON，跳过语音识别。",
+                )
+            )
+            self.attach.config(
+                state="disabled" if self.busy or not accepts_captions(kind, value) else "normal",
+                text=self.t("Remove", "移除") if self.captions else self.t("Attach…", "选择…"),
+            )
+        else:
+            self.caption_label.grid_remove()
+            self.caption_row.grid_remove()
+        recognize = (
+            kind not in ("--render", "--library", "--migrate") and not self.captions and not subtitle
+        )
+        for box in (self.model, self.device):
+            box.config(state="readonly" if recognize and not self.busy else "disabled")
+        prefix = (
+            self.speech_summary
+            if recognize
+            else (self.t("Captions", "字幕") + "  ·  " if self.captions or subtitle else "")
+        )
+        self.summary.config(text=prefix + self.note_summary)
 
     def refresh(self, event=None):
         kind = SOURCES[self.source.get()]
+        if kind != self.previous_kind:
+            self.previous_kind = kind
+            self.captions = ""
         same = kind in ("--resume", "--render", "--library")
         processing = kind not in ("--migrate", "--render", "--library")
-        limit = self.preferences.limit
-        bulk = f"只处理前 {limit} 项" if limit else "将处理整门课的全部可用录像"
+        self.location.config(state="disabled" if self.busy else "normal")
         self.choose.config(
-            state="normal"
-            if kind in ("--input", "--folder", "--resume", "--render", "--migrate", "--library")
-            else "disabled"
+            state="disabled" if self.busy or kind in ("", "--url", "--course-id") else "normal"
         )
-        self.hint.config(
-            text={
-                "": "粘贴 livingroom 页的完整地址",
-                "--url": "需要可直接读取的媒体文件",
-                "--course-id": bulk,
-                "--folder": bulk if limit else "只读取目录第一层，不进入子目录",
-                "--input": "音视频、SRT、VTT 或转写 JSON",
-                "--library": "选择包含多个单节笔记的上级目录",
-            }.get(kind, "请选择目录")
+        hint = self.t(*labels.HINTS.get(kind, ("Select the lesson folder.", "请选择笔记目录")))
+        if kind in ("--folder", "--course-id") and self.preferences.limit:
+            hint = self.t("First {} items", "只处理前 {} 项").format(self.preferences.limit)
+        self.hint.config(text=hint)
+        for box in (self.source, self.locale):
+            box.config(state="disabled" if self.busy else "readonly")
+        self.mode.config(state="readonly" if processing and not self.busy else "disabled")
+        self.options.config(
+            state="normal" if (processing or kind == "--library") and not self.busy else "disabled"
         )
-        for box in (self.mode, self.model, self.device):
-            box.config(state="readonly" if processing else "disabled")
-        self.options.config(state="normal" if processing and not self.busy else "disabled")
-        self.change.config(state="disabled" if same else "normal")
+        self.change.config(state="disabled" if same or self.busy else "normal")
         self.dest.config(
-            text="在原笔记目录内更新"
+            text=self.t("Update in place", "在原笔记目录内更新")
             if same
-            else self.destination[-56:] or "使用配置目录，默认 ./output"
+            else self.destination[-56:]
+            or self.t("Configured folder (default ./output)", "使用配置目录，默认 ./output")
         )
         mode = MODES[self.mode.get()]
-        notice = NOTICES[mode]
-        if processing and mode in ("ai", "local"):
+        notice = self.t(
+            *labels.NOTICES[mode if processing else "--library" if kind == "--library" else "--render"]
+        )
+        self.note_summary = self.speech_summary = ""
+        if processing or kind == "--library":
             try:
-                cfg = self.preferences.apply(load_config().override(mode=mode))
-                notice = f"{urlsplit(cfg.endpoint).netloc} · {cfg.model}　{notice}"
+                cfg = self.settings(
+                    Config() if kind == "--library" else load_config().override(mode=mode)
+                )
+                if processing and mode in ("ai", "local"):
+                    notice = f"{urlsplit(cfg.endpoint).netloc} · {cfg.model}   {notice}"
+                self.note_summary = self.t("Notes", "笔记") + " " + cfg["output_language"]
+                if processing:
+                    self.speech_summary = (
+                        self.t("Speech", "语音") + " " + cfg["whisper_language"] + "  ·  "
+                    )
             except DigestError as exc:
                 notice = str(exc)
-        self.go.config(text="开始云端总结" if processing and mode == "ai" else "开始处理")
-        self.privacy.config(
-            text="生成的 library.html 内含所有匹配节次的逐字稿全文，请妥善保管。"
-            if kind == "--library"
-            else "使用已有摘要和逐字稿，无需调用模型。"
-            if kind in ("--migrate", "--render")
-            else notice,
-            fg="#94452a" if processing and mode == "ai" else "#54685e",
+        self.refresh_captions()
+        self.go.config(
+            text=self.t("Send to cloud AI", "开始云端总结")
+            if processing and mode == "ai"
+            else self.t("Start", "开始处理")
         )
+        self.privacy.config(text=notice, fg="#94452a" if processing and mode == "ai" else "#54685e")
+
+    def settings(self, cfg):
+        return self.preferences.apply(language_defaults(cfg, self.language))
 
     def configure(self):
         import tkinter as tk
         from tkinter import messagebox, ttk
 
         win = tk.Toplevel(self.root)
-        win.title("处理选项")
+        win.title(self.t("Options", "处理选项"))
         win.transient(self.root)
         win.resizable(False, False)
         form = ttk.Frame(win, padding=22)
         form.pack()
         current = self.preferences
         fields = {}
-        for i, (name, title, value) in enumerate(
-            (
-                ("language", "语音识别（zh / en / auto）", current.language),
-                ("output_language", "笔记语言（zh / en）", current.output_language),
-                ("words", "课程术语（逗号分隔）", current.words),
-                ("limit", "批量处理前几项", current.limit or ""),
-                ("local_model", "本机聊天模型", current.local_model),
-                ("cloud_model", "云端聊天模型", current.cloud_model),
-            )
-        ):
-            ttk.Label(form, text=title).grid(row=i, column=0, sticky="w", padx=(0, 14), pady=5)
+        for i, (name, pair) in enumerate(labels.OPTIONS.items()):
+            ttk.Label(form, text=self.t(*pair)).grid(row=i, column=0, sticky="w", padx=(0, 14), pady=5)
             field = ttk.Entry(form, width=32)
-            field.insert(0, value)
+            field.insert(0, getattr(current, name) or "")
             field.grid(row=i, column=1, sticky="ew", pady=5)
             fields[name] = field
         precise = tk.BooleanVar(win, current.precise)
-        ttk.Checkbutton(form, text="启用词级对齐，细化字幕时间（更慢）", variable=precise).grid(
-            row=6, column=0, columnspan=2, sticky="w", pady=10
-        )
-        ttk.Label(form, text="留空沿用配置。批量上限留空将处理全部。仅在本窗口有效。").grid(
-            row=7, column=0, columnspan=2, sticky="w", pady=(0, 16)
-        )
+        ttk.Checkbutton(
+            form,
+            text=self.t("Align word timestamps (slower)", "启用词级对齐，细化字幕时间（更慢）"),
+            variable=precise,
+        ).grid(row=6, column=0, columnspan=2, sticky="w", pady=10)
+        ttk.Label(
+            form,
+            text=self.t(
+                "Leave blank to use defaults. Options apply to this window only.",
+                "留空沿用配置。批量上限留空将处理全部。仅在本窗口有效。",
+            ),
+        ).grid(row=7, column=0, columnspan=2, sticky="w", pady=(0, 16))
 
         def apply():
             values = {name: entry.get().strip() for name, entry in fields.items()}
             try:
                 values["limit"] = int(values["limit"]) if values["limit"] else None
+                if values["limit"] is not None and values["limit"] < 1:
+                    raise ValueError
+                if values["output_language"] not in ("", "zh", "en"):
+                    raise DigestError(self.t("Choose en or zh for notes.", "笔记语言请选择 en 或 zh。"))
                 chosen = Preferences(**values, precise=precise.get())
                 chosen.apply(Config())
             except (ValueError, DigestError) as exc:
                 messagebox.showerror(
-                    "选项有误",
-                    str(exc) if isinstance(exc, DigestError) else "批量上限应为正整数。",
+                    self.t("Check options", "选项有误"),
+                    str(exc)
+                    if isinstance(exc, DigestError)
+                    else self.t("The batch limit must be a positive integer.", "批量上限应为正整数。"),
                     parent=win,
                 )
                 return
@@ -337,11 +509,24 @@ class Studio:
             self.refresh()
             win.destroy()
 
-        ttk.Button(form, text="应用", command=apply).grid(row=8, column=1, sticky="e")
+        ttk.Button(form, text=self.t("Apply", "应用"), command=apply).grid(row=8, column=1, sticky="e")
         win.bind("<Escape>", lambda e: win.destroy())
         win.bind("<Return>", lambda e: apply())
         win.grab_set()
         fields["language"].focus_set()
+
+    def select_captions(self):
+        from tkinter import filedialog
+
+        self.captions = (
+            ""
+            if self.captions
+            else filedialog.askopenfilename(
+                parent=self.root,
+                filetypes=[(self.t("Timed captions", "配套字幕"), "*.srt *.vtt *.json")],
+            )
+        )
+        self.refresh_captions()
 
     def select(self):
         from tkinter import filedialog
@@ -352,8 +537,7 @@ class Studio:
             else filedialog.askdirectory()
         )
         if path:
-            self.location.delete(0, "end")
-            self.location.insert(0, path)
+            self.path.set(path)
 
     def select_output(self):
         from tkinter import filedialog
@@ -377,9 +561,9 @@ class Studio:
                     argv.extend(["--output-dir", self.destination])
                 if special == "--doctor":
                     argv.extend(["--mode", MODES[self.mode.get()]])
-                    if self.device.get() != "配置默认":
+                    if self.device.current() > 0:
                         argv.extend(["--device", self.device.get(), "--compute-type", "auto"])
-                    if self.model.get() != "配置默认":
+                    if self.model.current() > 0:
                         argv.extend(["--model", self.model.get()])
             else:
                 argv = arguments(
@@ -389,40 +573,45 @@ class Studio:
                     self.device.get(),
                     self.model.get(),
                     self.destination,
+                    self.captions,
                 )
                 if self.preferences.limit and ("--all" in argv or "--folder" in argv):
                     argv.extend(["--limit", str(self.preferences.limit)])
             args = pipeline.parse_args(argv)
             cfg = pipeline.configured(args)
-            if args.demo or args.library:
-                cfg = cfg.override(output_language=self.preferences.output_language or None)
-            elif not (args.migrate or args.render):
-                cfg = self.preferences.apply(cfg)
+            if not (args.migrate or args.render):
+                cfg = self.settings(cfg)
                 if not args.doctor and cfg["mode"] == "ai":
                     from tkinter.simpledialog import askstring
 
                     cfg = cloud_credentials(
                         cfg,
                         lambda host: askstring(
-                            "本次云端总结",
-                            f"接收方为 {host}，将发送转写和笔记，可能产生费用。\n"
-                            "请输入该服务的 API Key，仅用于本次任务，不写入磁盘。",
+                            self.t("Cloud summary", "本次云端总结"),
+                            self.t(
+                                f"{host} will receive the transcript and notes. Charges may apply.\n"
+                                "Enter a key for this task only. It will not be saved.",
+                                f"接收方为 {host}，将发送转写和笔记，可能产生费用。\n"
+                                "请输入该服务的 API Key，仅用于本次任务，不写入磁盘。",
+                            ),
                             show="*",
                             parent=self.root,
                         ),
                     )
                     if cfg is None:
-                        self.append("已取消本次云端任务。")
+                        self.append(self.t("Cloud processing cancelled.", "已取消本次云端任务。"))
                         return
         except DigestError as exc:
             self.append(str(exc))
             return
         except SystemExit:
-            self.append("请检查输入和选项。")
+            self.append(self.t("Check the input and options.", "请检查输入和选项。"))
             return
         self.busy = True
         self.stop.clear()
-        self.status.config(text="正在处理…")
+        self.set_status("running")
+        self.started = True
+        self.refresh()
         self.bar.start(14)
         for button in (self.go, self.demo, self.doctor, self.view, self.options):
             button.config(state="disabled")
@@ -439,12 +628,12 @@ class Studio:
         token = reporter.set(report)
         try:
             path, failures = pipeline.run(args, cfg)
-            self.messages.put(("done", (path, "请检查上面的提示" if failures else "已完成")))
+            self.messages.put(("done", (path, "warning" if failures else "done")))
         except KeyboardInterrupt:
-            self.messages.put(("done", (None, "已停止，可以重新运行续跑。")))
+            self.messages.put(("done", (None, "stopped")))
         except Exception as exc:
             self.messages.put(("log", public_error(exc)))
-            self.messages.put(("done", (None, "处理失败")))
+            self.messages.put(("done", (None, "error")))
         finally:
             reporter.reset(token)
 
@@ -456,7 +645,7 @@ class Studio:
                 continue
             self.result, message = value
             self.busy = False
-            self.status.config(text=message)
+            self.set_status(message)
             self.bar.stop()
             self.cancel.config(state="disabled")
             for button in (self.go, self.demo, self.doctor):
@@ -473,7 +662,7 @@ class Studio:
 
     def request_stop(self):
         self.stop.set()
-        self.status.config(text="正在停止，等待当前处理步骤或网络请求结束…")
+        self.set_status("stopping")
         self.cancel.config(state="disabled")
 
     def close(self):
@@ -487,12 +676,15 @@ def main() -> int:
     try:
         import tkinter as tk
     except ImportError:
-        print("请安装 Tk，或使用命令行 fudan-digest --help。", file=sys.stderr)
+        print("Install Tk or use pipeline-digest --help. 请安装 Tk 或使用命令行。", file=sys.stderr)
         return 1
     try:
         root = tk.Tk()
     except tk.TclError:
-        print("当前没有可用的桌面，请使用 fudan-digest --help。", file=sys.stderr)
+        print(
+            "No desktop available. Use pipeline-digest --help. 当前没有可用的桌面，请使用命令行。",
+            file=sys.stderr,
+        )
         return 1
     Studio(root)
     root.mainloop()

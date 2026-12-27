@@ -1,8 +1,33 @@
-# 从 v1 升级到 v2
+# Upgrade to Pipeline Digest 3 · 从旧版升级
 
-[首页](../README.md) · [操作手册](../USAGE.md) · [v1.0.0 源码](https://github.com/yokipan77-gif/fudan_pipeline-digest/tree/v1.0.0)
+## From 2.x
 
-保留原项目，先把 v2 放到新目录中。运行 `python -m src.pipeline --demo --open` 确认环境。旧版下载过的模型和已有转写可以继续使用。
+The repository is now [yokipan77-gif/pipeline-digest](https://github.com/yokipan77-gif/pipeline-digest). Keep your existing checkout folder. Check `git remote -v` first. If `origin` points to the original upstream repository, update it with the command below. If you work in a fork, update only its upstream remote.
+
+```bash
+git remote set-url origin https://github.com/yokipan77-gif/pipeline-digest.git
+```
+
+The distribution is now `pipeline-digest` and the installed module is `pipeline_digest`. Use a fresh virtual environment for v3, or uninstall `fudan-pipeline-digest` from the intended environment before installing v3 to avoid conflicts between shared command aliases. Install from the [GitHub Release](https://github.com/yokipan77-gif/pipeline-digest/releases/tag/v3.0.0) or run `python -m pip install .` in the new checkout. Install speech or browser extras as needed.
+
+| Entry point | Language without explicit settings |
+| --- | --- |
+| `pipeline-digest` or `python -m pipeline_digest` | Automatic speech detection and English notes |
+| `fudan-digest` or `python -m src.pipeline` | Chinese speech and notes, as in v2 |
+| `pipeline-digest-studio` or `fudan-digest-studio` | English and Chinese UI, with per-session settings |
+
+Existing v2 reports open offline. To refresh the layout, use `pipeline-digest --render "LESSON_DIR"`. To change the note language, use `--resume "LESSON_DIR" --mode extractive --output-language zh` or select your original model mode. Switching AI languages can make new requests. Preserve output and configuration directories. Changing source file paths can change job identities.
+
+## 从 v2 升级
+
+仓库改名后，原来的本地文件夹无需改名。核对远端，再按上面的命令更新对应地址。若旧版安装在虚拟环境里，推荐新建环境安装新版，避免新旧发行包共用的命令入口相互覆盖。旧笔记无须重新转写。要保留原摘要和语言，只更新界面，可用 `pipeline-digest --render "单节目录"`。旧命令及中文默认值继续可用。原 Python 模块名 `fudan_digest` 已改为 `pipeline_digest`，直接导入内部模块的脚本需相应调整。
+
+## 从 v1 升级
+
+
+[首页](../README.md) · [操作手册](../USAGE.md) · [v1.0.0 源码](https://github.com/yokipan77-gif/pipeline-digest/tree/v1.0.0)
+
+保留原项目，先把新版放到新目录中。运行 `python -m src.pipeline --demo --open` 确认环境。旧版下载过的模型和已有转写可以继续使用。
 
 ## 我只想用新版界面看旧笔记
 

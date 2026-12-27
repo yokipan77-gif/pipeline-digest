@@ -1,6 +1,6 @@
-# 如何验证 Pipeline Digest 2
+# 如何验证 Pipeline Digest 3
 
-[持续集成记录](https://github.com/yokipan77-gif/fudan_pipeline-digest/actions/workflows/ci.yml) · [测试代码](tests) · [操作手册](USAGE.md)
+[持续集成记录](https://github.com/yokipan77-gif/pipeline-digest/actions/workflows/ci.yml) · [测试代码](tests) · [操作手册](USAGE.md)
 
 ## 先看结果
 
@@ -11,11 +11,18 @@
 | [本机 Qwen3 4B 结果](docs/showcase/qwen3-4b.md) | 同一份转写，4 段模型请求和 1 次全课合并 | 实际机器归纳、原文定位与自动填空 |
 | [实际输出 JSON](docs/showcase/qwen3-4b.json) | 保存上述本机任务生成的 `summary.json` | 原句编号、建议时间、模型请求统计和生成内容 |
 
-下载 [人工示例 HTML](https://github.com/yokipan77-gif/fudan_pipeline-digest/releases/download/v2.0.0/preview.html) 或 [本机模型 HTML](https://github.com/yokipan77-gif/fudan_pipeline-digest/releases/download/v2.0.0/qwen3-4b.html)，在浏览器里对照阅读。后者展示了未经人工改写的程序输出，只为预览标明了输入为虚构节选。填空题由程序按原句构造。没有在仓库或发布包里放入真实课件、凭证或模型权重。
+下载 [人工示例 HTML](https://github.com/yokipan77-gif/pipeline-digest/releases/download/v2.0.0/preview.html) 或 [本机模型 HTML](https://github.com/yokipan77-gif/pipeline-digest/releases/download/v2.0.0/qwen3-4b.html)，在浏览器里对照阅读。后者展示了未经人工改写的程序输出，只为预览标明了输入为虚构节选。填空题由程序按原句构造。没有在仓库或发布包里放入真实课件、凭证或模型权重。
+
+## 3.0 新增验证
+
+- 通用输入、原命令兼容、配套字幕预检和不同任务的隔离见 [test_sources.py](tests/test_sources.py)。本机用 11 秒公开英文测试录音跑通 large-v3、CUDA FP16、自动语种识别。同一文件搭配本地 SRT 时跳过语音模型并保留音轨。
+- [桌面测试](tests/test_studio.py)覆盖语言、输入选择及按钮参数。在 Windows Tk 隐藏窗口用 8 秒合成静音 WAV 和虚构 WebVTT 测试配套字幕任务。底层日志和部分错误仍是中文。
+- [浏览器测试](tests/test_browser.py)覆盖中英文演示页，搜索 `60%` 后进入完整报告对应的 `08:32`。本地访问示例时不会发送 HTTP 请求。
+- [统计脚本测试](tests/test_engagement.py)使用模拟返回数据，验证跨改名对比、讨论分类和缺失数据处理。快照私下保存，不包含真实课堂和反馈正文。
 
 ## 2.1 新增验证
 
-[操作演示](docs/DEMOS.md) · [英文摘录报告](https://github.com/yokipan77-gif/fudan_pipeline-digest/releases/download/v2.1.0/simpsons-paradox.en.html) · [英文 Qwen3 4B 报告](https://github.com/yokipan77-gif/fudan_pipeline-digest/releases/download/v2.1.0/qwen3-4b.en.html)
+[操作演示](docs/DEMOS.md) · [英文摘录报告](https://github.com/yokipan77-gif/pipeline-digest/releases/download/v2.1.0/simpsons-paradox.en.html) · [英文 Qwen3 4B 报告](https://github.com/yokipan77-gif/pipeline-digest/releases/download/v2.1.0/qwen3-4b.en.html)
 
 - 英文报告由 17 段[虚构转写](docs/showcase/simpsons-paradox.en.json)通过默认摘录生成。浏览器实测 `weights` 命中 5 条，点击 `08:32` 显示全部 17 段，返回时恢复 5 条并聚焦原来的时间。第二道自测的答案是 60%。收藏原句后可导出纯文本，存储被禁用时也可以导出。测试还覆盖跨课定位、手机布局、跟读与缓存切换。
 - [原始模型输出](docs/showcase/qwen3-4b.en.json)由本机 llama.cpp、Qwen3 4B Q4_K_M、16,384 上下文、单并发、关闭思考模式、`window_seconds=160` 生成。分段 4 次、归纳 1 次，服务端共报告 2,774 个 token。关闭服务后，相同设置复用缓存通过。预览只替换示例抬头，保留了模型的表述。模型在 `≈ 01:02` 使用了 “significantly higher”，原文只给了比例差，不能推断做过显著性检验。

@@ -15,7 +15,7 @@ from src.transcript import load_transcript
 
 
 def test_example_matches_defaults(sample):
-    assert read_json(sample.parents[1] / "config.example.json") == DEFAULTS
+    assert read_json(sample.parents[1] / "docs" / "config.example.json") == DEFAULTS
 
 
 def test_no_dependencies_or_config_for_demo(sample, tmp_path):
@@ -223,3 +223,14 @@ def test_cache_tolerates_bad_checkpoint(tmp_path):
     write_json(path, ["wrong type"])
     assert cached(path) == {}
     assert json.loads(path.read_text()) == ["wrong type"]
+
+
+def test_installed_command_has_chinese_help_and_demo(tmp_path, capsys):
+    help_text = pipeline.parser().format_help()
+    assert "常用选项" in help_text and "本机语音识别" in help_text
+    assert "默认 zh" in help_text and "--output-language en" in help_text
+    assert pipeline.cli(["--demo"]) == 0
+    assert "[完成]" in capsys.readouterr().out
+    assert (tmp_path / "output/demo/summary.md").read_text(encoding="utf-8").startswith("# 辛普森悖论")
+    assert pipeline.cli(["--demo", "--output-language", "en"]) == 0
+    assert (tmp_path / "output/demo-en/summary.html").is_file()

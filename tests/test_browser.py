@@ -332,3 +332,42 @@ def test_public_demo_is_local_and_opens_the_selected_passage(page, language, wid
     page.locator(".hit").click()
     page.locator("#seg-13.current").wait_for()
     assert page.url.endswith("#seg-13") and not external and not errors
+
+
+@pytest.mark.parametrize("width", [320, 390, 1024, 1440])
+def test_homepage_starts_in_chinese_and_keeps_source_commands_usable(page, width):
+    page.set_viewport_size({"width": width, "height": 820})
+    page.goto((Path(__file__).resolve().parents[1] / "docs/index.html").as_uri())
+    assert page.locator("html").get_attribute("lang") == "zh-CN"
+    assert page.locator("#query").input_value() == "权重"
+    assert page.locator("mark").count() == 4
+    assert page.locator("#try").get_attribute("href") == "showcase/preview.html"
+    assert page.locator("#command").inner_text() == "python -m src.pipeline --demo --open"
+    page.locator(".modes button").nth(1).click()
+    assert "--captions talk.vtt" in page.locator("#command").inner_text()
+    page.locator(".modes button").nth(2).click()
+    assert "--language auto" in page.locator("#command").inner_text()
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.locator(".term").last.click()
+    assert page.locator(".hit time").all_text_contents() == ["08:32"]
+    page.keyboard.press("/")
+    assert page.locator("#query").evaluate("(el) => el === document.activeElement")
+    page.keyboard.press("Enter")
+    page.locator("#seg-13.current").wait_for()
+    assert page.url.endswith("preview.html#seg-13")
+
+
+def test_site_switches_languages_and_copies_the_displayed_command(page):
+    page.add_init_script("""Object.defineProperty(navigator, 'clipboard', {
+        value: {writeText: async text => {window.lastCopied = text;}}
+    })""")
+    page.goto((Path(__file__).resolve().parents[1] / "docs/index.html").as_uri())
+    for language, query in [("en", "weights"), ("zh-CN", "权重")]:
+        page.locator(".switch").click()
+        assert page.locator("html").get_attribute("lang") == language
+        assert page.locator("#query").input_value() == query
+        page.locator(".modes button").nth(1).click()
+        page.locator("#copy").click()
+        text = page.locator("#command").inner_text()
+        assert page.evaluate("window.lastCopied") == text
+        assert ("--output-language en" in text) == (language == "en")

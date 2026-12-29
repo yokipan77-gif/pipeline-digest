@@ -1,13 +1,13 @@
 # 使用 Pipeline Digest 3
 
-[首页](README.md) · [安装](#setup) · [输入](#source) · [GPU](#gpu) · [模型](#models) · [输出与恢复](#resume) · [排错](#help) · [v1 迁移](docs/MIGRATION.md)
+[首页](../README.md) · [安装](#setup) · [输入](#source) · [GPU](#gpu) · [模型](#models) · [输出与恢复](#resume) · [排错](#help) · [v1 迁移](MIGRATION.md)
 
 <a id="setup"></a>
 ## 安装与自检
 
-[在线体验](https://yokipan77-gif.github.io/pipeline-digest/?lang=zh) · [社区与合作](COMMUNITY.md) · [v2 → v3 升级](docs/MIGRATION.md)
+[在线体验](https://yokipan77-gif.github.io/pipeline-digest/?lang=zh) · [社区与合作](COMMUNITY.md) · [v2 → v3 升级](MIGRATION.md)
 
-新版 `pipeline-digest` 和 `python -m pipeline_digest` 默认自动识别录音、生成英文报告。本文的兼容入口 `python -m src.pipeline` 和旧命令 `fudan-digest` 保留中文默认值。配置文件和命令行显式传入的设置优先。
+当前源码中的 `pipeline-digest` 和 `python -m pipeline_digest` 默认自动识别录音语种，生成中文笔记。已发布的 v3.0.0 安装包请加 `--output-language zh`。本文的兼容入口 `python -m src.pipeline` 和旧命令 `fudan-digest` 保留中文默认值。配置文件和命令行显式传入的设置优先。
 
 先试 [HTML 示例](https://github.com/yokipan77-gif/pipeline-digest/releases/download/v3.0.0/preview.html)。它是一个可以保存到本地的完整复习页，示例不含音频。
 
@@ -17,18 +17,18 @@
 python -m src.pipeline --demo --open
 ```
 
-默认 `--demo` 复制已整理的中文示例，`--demo --output-language en` 将英文虚构节选送入本机摘录流程。两种方式均不调用模型。[英文互动示例](https://github.com/yokipan77-gif/pipeline-digest/releases/download/v3.0.0/simpsons-paradox.en.html) · [四段操作演示](docs/DEMOS.md)。要实际测试你的总结服务，请用 `--input src/sample/transcript.json --mode local` 或 `--mode ai`。
+默认 `--demo` 复制已整理的中文示例，`--demo --output-language en` 将英文虚构节选送入本机摘录流程。两种方式均不调用模型。[英文互动示例](https://github.com/yokipan77-gif/pipeline-digest/releases/download/v3.0.0/simpsons-paradox.en.html) · [四段操作演示](DEMOS.md)。要实际测试你的总结服务，请用 `--input src/sample/transcript.json --mode local` 或 `--mode ai`。
 
 ### Windows 桌面
 
-1. 下载 [v3 源码 ZIP](https://github.com/yokipan77-gif/pipeline-digest/archive/refs/tags/v3.0.0.zip) 并完整解压。不要在压缩包预览中启动脚本。
-2. 双击 `start.cmd`，点击「体验示例」再点「打开结果」。若找不到 Python，安装带 Tcl/Tk 的 [Python for Windows](https://www.python.org/downloads/windows/)，确保终端能运行 `python --version`。
-3. 只处理 SRT、VTT 或转写 JSON 可省略这一步。要处理音视频或 icourse，打开 `install.cmd`，按 `1` 安装普通版。需要 NVIDIA 运行库且有兼容显卡和驱动时按 `2`，下载量较大。脚本在当前目录创建或沿用 `.venv`，不会全局安装依赖。
-4. 重新打开 `start.cmd`，点击「检查环境」。选择输入、处理方式、语音模型和输出位置。默认在本机摘取原文。点击「停止」后，应用会在当前步骤返回并报告进度时停止，首次下载模型或等待接口时可能需要一些时间。
+1. 下载 [当前源码 ZIP](https://github.com/yokipan77-gif/pipeline-digest/archive/refs/heads/main.zip) 并完整解压。不要在压缩包预览中启动脚本。
+2. 双击 `scripts/start.cmd`，点击「体验示例」再点「打开结果」。若找不到 Python，安装带 Tcl/Tk 的 [Python for Windows](https://www.python.org/downloads/windows/)，确保终端能运行 `python --version`。
+3. 只处理 SRT、VTT 或转写 JSON 可省略这一步。要处理音视频或 icourse，打开 `scripts/install.cmd`，按 `1` 安装普通版。需要 NVIDIA 运行库且有兼容显卡和驱动时按 `2`，下载量较大。脚本在当前目录创建或沿用 `.venv`，不会全局安装依赖。
+4. 重新打开 `scripts/start.cmd`，点击「检查环境」。选择输入、处理方式、语音模型和输出位置。默认在本机摘取原文。点击「停止」后，应用会在当前步骤返回并报告进度时停止，首次下载模型或等待接口时可能需要一些时间。
 
 「处理选项」可以临时指定语音识别语种、笔记语言、术语、词级对齐、批量上限和聊天模型。窗口关闭后不保存这些选择。选「云端 AI」时请先核对显示的接收方。没有配置云端密钥时，点击「开始云端总结」会弹出隐藏输入框，密钥只在本次任务中使用。
 
-也可在 PowerShell 运行 `.\install.cmd --standard` 或 `.\install.cmd --gpu`。不方便激活虚拟环境时，把下文 `python` 换成 `.\.venv\Scripts\python.exe`。用同一个终端里的环境变量传入密钥时，从该终端运行 `.\start.cmd`。
+也可在 PowerShell 运行 `.\scripts\install.cmd --standard` 或 `.\scripts\install.cmd --gpu`。不方便激活虚拟环境时，把下文 `python` 换成 `.\.venv\Scripts\python.exe`。用同一个终端里的环境变量传入密钥时，从该终端运行 `.\scripts\start.cmd`。
 
 ### 按需安装
 
@@ -60,7 +60,7 @@ pipeline-digest --demo --output-language zh --open
 
 ### 配置文件和路径
 
-可以直接用命令行。要保存偏好，把 [config.example.json](config.example.json) 复制为 `config.json`，保留需要修改的键即可。配置是 UTF-8 JSON，不支持注释和尾随逗号。
+可以直接用命令行。要保存偏好，把 [config.example.json](config.example.json) 复制到项目根目录，命名为 `config.json`，保留需要修改的键即可。配置是 UTF-8 JSON，不支持注释和尾随逗号。
 
 - 命令行选项优先，其次是 `--config FILE` 或当前工作目录的 `config.json`，最后是内置默认值。未指定 `--config` 的 `--demo`、`--library` 和 `--render` 会忽略配置文件。
 - 配置文件里的相对路径以该文件的目录为准。命令行传入的输入、现有模型目录和 `--output-dir` 以当前工作目录为准。Windows 路径在 JSON 中建议用 `D:/Models/large-v3` 这样的写法。
@@ -118,7 +118,7 @@ SRT 和 WebVTT 请使用 UTF-8。JSON 最小例子如下，每句有起止秒数
 
 ### icourse 课程回放
 
-此处为[复旦网课的可选接入示例](docs/integrations/fudan-icourse.md)。普通音视频、字幕与直链不需要这部分设置。
+此处为[复旦网课的可选接入示例](integrations/fudan-icourse.md)。普通音视频、字幕与直链不需要这部分设置。
 
 先确认允许下载和转写，按需要连接校园网或校园 VPN。把链接和 ID 占位符换成你有权使用的实际值。URL 两边保留英文双引号。
 
@@ -172,7 +172,7 @@ python -m src.pipeline --input "lecture.mp4" --device cpu --compute-type int8 --
 
 ## 分开设置录音和笔记语言
 
-`--language` 控制 Whisper 识别的语种，`--output-language` 控制报告、Markdown、批处理索引、跨课检索页和 AI 提示词语言。新版命令行默认 `auto` 与 `en`，兼容命令默认 `zh` 与 `zh`。桌面可切换中英文，并在处理选项单独指定语种与笔记语言。部分日志和报错仍显示中文。原始转写、摘录、引文与填空会保留原文语言。
+`--language` 控制 Whisper 识别的语种，`--output-language` 控制报告、Markdown、批处理索引、跨课检索页和 AI 提示词语言。当前源码的主命令默认 `auto` 与 `zh`，兼容命令默认 `zh` 与 `zh`。桌面可切换中英文，并在处理选项单独指定语种与笔记语言。部分日志和报错仍显示中文。原始转写、摘录、引文与填空会保留原文语言。
 
 ```bash
 python -m src.pipeline --input "lecture.mp4" --language en --output-language en --model small
@@ -301,4 +301,4 @@ python -m src.pipeline --library "COURSE_DIR" --open
 | 双击报告没有声音 | 确认用浏览器打开，音轨文件与页面同目录。仅字幕和示例没有音频。可尝试 WAV。 |
 | 术语或数字识别错误 | 指定语言和术语，打开词级对齐，必要时对照原音修订 JSON 后重新总结。 |
 
-更多选项见 `python -m src.pipeline --help`。报告问题前请阅读 [隐私与安全](SECURITY.md) 和 [测试说明](TEST.md)。
+更多选项见 `python -m src.pipeline --help`。报告问题前请阅读 [隐私与安全](../.github/SECURITY.md) 和 [测试说明](TEST.md)。

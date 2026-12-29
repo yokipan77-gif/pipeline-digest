@@ -1,73 +1,39 @@
-# Pipeline Digest
+# Pipeline Digest · 录音笔记
 
-[![Tests](https://github.com/yokipan77-gif/pipeline-digest/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/yokipan77-gif/pipeline-digest/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/yokipan77-gif/pipeline-digest?color=006b54)](https://github.com/yokipan77-gif/pipeline-digest/releases/latest)
-[![Python](https://img.shields.io/badge/python-3.10%2B-28547a)](pyproject.toml)
-[![License](https://img.shields.io/badge/license-MIT-53685f)](LICENSE)
+把录音、视频和字幕变成可搜索的离线笔记。找到一句话，按时间回听原声，收藏重点，导出复习单。
 
-**Turn recordings into searchable offline notes.** Find a phrase in a lecture, tutorial or interview, replay the exact passage and save the parts worth revisiting. Speech recognition runs on your GPU or CPU. AI summaries are optional.
+[在线试用](https://yokipan77-gif.github.io/pipeline-digest/) · [下载源码](https://github.com/yokipan77-gif/pipeline-digest/archive/refs/heads/main.zip) · [中文手册](docs/USAGE.md) · [English](docs/README.en.md)
 
-[**Try the live demo**](https://yokipan77-gif.github.io/pipeline-digest/) · [Download v3.0.0](https://github.com/yokipan77-gif/pipeline-digest/releases/tag/v3.0.0) · [English guide](docs/README.en.md) · [简体中文](README.zh-CN.md) · [Community](https://github.com/yokipan77-gif/pipeline-digest/discussions) · [Feedback](https://github.com/yokipan77-gif/pipeline-digest/issues/new?template=trial.yml)
+[![搜索示例课堂中的“权重”，点击时间戳查看上下文](docs/assets/preview-zh.png)](https://yokipan77-gif.github.io/pipeline-digest/)
 
-## Try a real study task
+## 快速开始
 
-In this fictional statistics lesson, method A wins on both tests, yet B wins overall. What happens when both tests carry equal weight?
-
-[![Search for weights, select 08:32 and return to the same five results.](docs/assets/find-a-passage.gif)](https://yokipan77-gif.github.io/pipeline-digest/)
-
-1. [Open the notebook](https://yokipan77-gif.github.io/pipeline-digest/showcase/simpsons-paradox.en.html) or [download one HTML file](https://github.com/yokipan77-gif/pipeline-digest/releases/download/v3.0.0/simpsons-paradox.en.html). No installation, account or API key required.
-2. Press `/` and search for `weights`. Select **08:32** to read the surrounding explanation.
-3. Bookmark the passage. Under **Saved**, export your review sheet. Then try the second question under **Quiz**.
-
-The demo uses [17 fictional passages](docs/showcase/simpsons-paradox.en.json). Reports made from recordings also have audio playback. [See the search in 17 seconds](https://github.com/yokipan77-gif/pipeline-digest/releases/download/v3.0.0/quickstart.mp4), [watch the 54-second tour](docs/DEMOS.md) or [inspect a local Qwen3 4B result](https://yokipan77-gif.github.io/pipeline-digest/showcase/qwen3-4b.en.html).
-
-## Start with what you have
-
-| Input | What you need | Example |
-| --- | --- | --- |
-| SRT, WebVTT or timed transcript JSON | Python 3.10+ | `pipeline-digest lesson.vtt` |
-| Recording and synchronized captions | FFmpeg or `.[media]` | `pipeline-digest talk.mp4 --captions talk.srt` |
-| Recording without captions | `.[asr]` and a Whisper model | `pipeline-digest workshop.mp3 --model small` |
-| Authorized direct HTTPS media link | Same as the corresponding recording | `pipeline-digest --url "https://example.org/lecture.mp4"` |
-| Folder of recordings or captions | Dependencies for those files | `pipeline-digest --folder lessons --limit 2` |
-
-The website example is a placeholder. Use a link that returns the actual media file. Streaming playlists, protected streams and arbitrary video webpages are unsupported. [Fudan icourse](docs/integrations/fudan-icourse.md) is an optional integration for authorized users. Other inputs require no university login or browser automation.
-
-## Install
-
-Run these commands in an activated virtual environment. You can also install the [wheel](https://github.com/yokipan77-gif/pipeline-digest/releases/download/v3.0.0/pipeline_digest-3.0.0-py3-none-any.whl) from Releases.
+安装 Python 3.10 或以上版本。示例和字幕导入只用标准库，无需账号或模型。
 
 ```bash
 git clone https://github.com/yokipan77-gif/pipeline-digest.git
 cd pipeline-digest
-python -m pip install .
-pipeline-digest --demo --open
+python -m src.pipeline --demo --open
 ```
 
-For media with captions, install `python -m pip install ".[media]"`. For speech recognition, install `python -m pip install ".[asr]"` instead. The first transcription may download model weights. See [GPU setup and offline use](docs/README.en.md#transcribe-a-recording).
+在示例笔记里按 `/` 搜索 `60%`，打开 **08:32**，看看为什么改变权重会让比较结果反转。示例只有文字，导入自己的音视频后可以回听。
 
-```bash
-pipeline-digest lecture.mp4 --captions lecture.vtt --open
-pipeline-digest interview.mp3 --language en --model small --open
-pipeline-digest --library output --open
-```
+| 手边的材料 | 在项目根目录运行 |
+| --- | --- |
+| 已有字幕 | `python -m src.pipeline lesson.srt --open` |
+| 视频和同步字幕 | 安装 [media](docs/USAGE.md#setup) 后运行 `python -m src.pipeline talk.mp4 --captions talk.vtt --open` |
+| 只有录音 | 安装 [asr](docs/USAGE.md#setup) 后运行 `python -m src.pipeline talk.mp3 --language auto --open` |
 
-Prefer a window? Launch `pipeline-digest-studio` with Tk installed. On Windows, the [source ZIP](https://github.com/yokipan77-gif/pipeline-digest/archive/refs/tags/v3.0.0.zip) includes `start.cmd` and `install.cmd`. The desktop interface supports English and Chinese.
+Windows 用户也可双击 [scripts/start.cmd](scripts/start.cmd) 打开桌面版。默认在本机摘录原文。选择云端 AI 会将文本发送给指定服务。
 
-**Upgrading from v2?** The repository, distribution and main commands have new names. The `fudan-digest` and `fudan-digest-studio` aliases remain available. [Read the migration notes](docs/MIGRATION.md).
+## 核心代码
 
-## Choose where your data goes
+| 模块 | 职责 |
+| --- | --- |
+| [pipeline.py](src/pipeline.py) · [studio.py](src/studio.py) | 命令行与桌面入口 |
+| [jobs.py](src/jobs.py) · [batch.py](src/batch.py) | 任务调度、缓存与断点续跑 |
+| [transcribe.py](src/transcribe.py) · [transcript.py](src/transcript.py) | 本机语音识别、字幕解析与时间对齐 |
+| [summarize.py](src/summarize.py) · [llm.py](src/llm.py) | 原文摘录、复习题与可选模型摘要 |
+| [render_html.py](src/render_html.py) · [library.py](src/library.py) | 离线笔记与跨课检索 |
 
-- **Original excerpts** are the default. Your captions stay on your computer. `--mode transcript` produces a searchable transcript without study notes.
-- **Local summaries** use `--mode local` with a model service on your machine. Check whether that service forwards requests elsewhere.
-- **Cloud summaries** use `--mode ai` and send transcript text and section notes to the provider you configure. Requests may cost money.
-
-Only process material you have permission to use. Reports and search indexes can contain full transcripts. Keep them private. Review pages contain no analytics. [Privacy and security](SECURITY.md) · [Validation and limitations](TEST.md)
-
-## Community
-
-[Ask a question](https://github.com/yokipan77-gif/pipeline-digest/discussions/new?category=q-a) · [Propose a collaboration](https://github.com/yokipan77-gif/pipeline-digest/discussions/new?category=general) · [Share a trial](https://github.com/yokipan77-gif/pipeline-digest/issues/new?template=trial.yml) · [Report a bug](https://github.com/yokipan77-gif/pipeline-digest/issues/new?template=bug.yml) · [Suggest a feature](https://github.com/yokipan77-gif/pipeline-digest/issues/new?template=feature.yml)
-
-Contributions in English or Chinese are welcome. [Community guide](COMMUNITY.md) · [Contributing](CONTRIBUTING.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Changelog](CHANGELOG.md)
-
-Independent open-source project maintained by **Yoki** and contributors. [MIT license](LICENSE)
+[架构与数据流](docs/ARCHITECTURE.md) · [测试](docs/TEST.md) · [参与开发](.github/CONTRIBUTING.md) · [隐私](.github/SECURITY.md) · [MIT 许可](LICENSE)

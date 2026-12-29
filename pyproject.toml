@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "pipeline-digest"
 dynamic = ["version"]
-description = "Turn recordings and captions into searchable offline notes with local speech recognition and optional AI summaries"
+description = "将音视频与字幕整理成可检索、可回听的离线笔记，支持本地转写和可选的 AI 摘要"
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
@@ -18,8 +18,8 @@ Homepage = "https://yokipan77-gif.github.io/pipeline-digest/"
 Repository = "https://github.com/yokipan77-gif/pipeline-digest"
 Issues = "https://github.com/yokipan77-gif/pipeline-digest/issues"
 Discussions = "https://github.com/yokipan77-gif/pipeline-digest/discussions"
-Documentation = "https://github.com/yokipan77-gif/pipeline-digest/blob/main/docs/README.en.md"
-Changelog = "https://github.com/yokipan77-gif/pipeline-digest/blob/main/CHANGELOG.md"
+Documentation = "https://github.com/yokipan77-gif/pipeline-digest/blob/main/docs/USAGE.md"
+Changelog = "https://github.com/yokipan77-gif/pipeline-digest/blob/main/docs/CHANGELOG.md"
 
 [project.optional-dependencies]
 media = ["imageio-ffmpeg>=0.6,<1"]
@@ -36,6 +36,7 @@ fudan-digest = "pipeline_digest.pipeline:main"
 fudan-digest-studio = "pipeline_digest.studio:main"
 
 [tool.setuptools]
+include-package-data = false
 packages = ["pipeline_digest"]
 package-dir = {pipeline_digest = "src"}
 

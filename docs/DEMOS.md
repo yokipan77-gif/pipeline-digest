@@ -6,7 +6,7 @@
 
 ![The transcript search narrows 17 passages down to five. Selecting 08:32 reveals the surrounding explanation.](assets/find-a-passage.gif)
 
-[Open the live demo](https://yokipan77-gif.github.io/pipeline-digest/) · [在线中文示例](https://yokipan77-gif.github.io/pipeline-digest/?lang=zh) · [Propose a community trial](../COMMUNITY.md#collaboration)
+[Open the live demo](https://yokipan77-gif.github.io/pipeline-digest/) · [在线中文示例](https://yokipan77-gif.github.io/pipeline-digest/?lang=zh) · [Propose a community trial](COMMUNITY.md#collaboration)
 
 ## Four things to try
 
@@ -45,4 +45,4 @@ The [English guide](README.en.md) covers your own recordings, subtitles, local m
 
 [反馈一个具体步骤](https://github.com/yokipan77-gif/pipeline-digest/issues/new?template=trial.yml)就够了。哪个操作有帮助，哪个地方让你停了下来？如果做过计时，可自愿写下平时的做法和这次的用时。Issue 会公开，请勿附上个人信息、真实课件、字幕、笔记、日志或密钥。
 
-[Report a bug](https://github.com/yokipan77-gif/pipeline-digest/issues/new?template=bug.yml) · [Suggest a feature](https://github.com/yokipan77-gif/pipeline-digest/issues/new?template=feature.yml) · [Help improve the project](../CONTRIBUTING.md)
+[Report a bug](https://github.com/yokipan77-gif/pipeline-digest/issues/new?template=bug.yml) · [Suggest a feature](https://github.com/yokipan77-gif/pipeline-digest/issues/new?template=feature.yml) · [Help improve the project](../.github/CONTRIBUTING.md)

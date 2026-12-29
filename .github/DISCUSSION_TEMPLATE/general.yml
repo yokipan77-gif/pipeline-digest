@@ -11,6 +11,6 @@ body:
       description: |
         A short note is fine. For collaborations, mention the audience, activity and help you need.
         分享一个话题即可。若想合作，可以写明参与者、活动和需要的帮助。
-        [Collaboration example · 合作示例](https://github.com/yokipan77-gif/pipeline-digest/blob/main/COMMUNITY.md#collaboration)
+        [Collaboration example · 合作示例](https://github.com/yokipan77-gif/pipeline-digest/blob/main/docs/COMMUNITY.md#collaboration)
     validations:
       required: true

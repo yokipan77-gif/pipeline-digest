@@ -1,6 +1,6 @@
 # Fudan icourse · 复旦网课接入示例
 
-[Pipeline Digest](../../README.md) · [中文手册](../../USAGE.md) · [Privacy](../../SECURITY.md)
+[Pipeline Digest](../../README.md) · [中文手册](../USAGE.md) · [Privacy](../../.github/SECURITY.md)
 
 Fudan icourse is one optional source. The first version of Pipeline Digest was built for this workflow. The project is independent of Fudan University. Files, subtitles and direct HTTPS media use the shared processing pipeline without a campus account.
 
@@ -24,4 +24,4 @@ Sign in normally in the separate browser window. Keep the tab on the selected re
 3. 用 `--list` 查看目录，用 `--all --limit 2` 先试两节。语音识别和笔记语言分别由 `--language` 和 `--output-language` 指定。
 4. 如果平台限制读取、只提供直播或保护流，请使用平台允许导出的本地文件或已有字幕。
 
-无需导出 Cookie。不要把登录状态、签名链接、真实课程内容或个人信息发到公开反馈区。测试使用模拟页面，实际可用性取决于平台和账号授权。[更多设置](../../USAGE.md#icourse-课程回放)
+无需导出 Cookie。不要把登录状态、签名链接、真实课程内容或个人信息发到公开反馈区。测试使用模拟页面，实际可用性取决于平台和账号授权。[更多设置](../USAGE.md#icourse-课程回放)

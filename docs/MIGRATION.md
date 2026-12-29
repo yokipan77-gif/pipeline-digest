@@ -1,4 +1,6 @@
-# Upgrade to Pipeline Digest 3 · 从旧版升级
+# 从旧版升级
+
+当前源码默认生成中文笔记，语音识别语种仍可单独设置。使用已发布的 v3.0.0 时，可用 `--output-language zh` 指定中文。[中文安装说明](USAGE.md#setup) · [v2 升级步骤](#从-v2-升级) · [v1 迁移](#从-v1-升级)
 
 ## From 2.x
 
@@ -12,7 +14,7 @@ The distribution is now `pipeline-digest` and the installed module is `pipeline_
 
 | Entry point | Language without explicit settings |
 | --- | --- |
-| `pipeline-digest` or `python -m pipeline_digest` | Automatic speech detection and English notes |
+| `pipeline-digest` or `python -m pipeline_digest` | Automatic speech detection and Chinese notes (`--output-language en` for English) |
 | `fudan-digest` or `python -m src.pipeline` | Chinese speech and notes, as in v2 |
 | `pipeline-digest-studio` or `fudan-digest-studio` | English and Chinese UI, with per-session settings |
 
@@ -25,7 +27,7 @@ Existing v2 reports open offline. To refresh the layout, use `pipeline-digest --
 ## 从 v1 升级
 
 
-[首页](../README.md) · [操作手册](../USAGE.md) · [v1.0.0 源码](https://github.com/yokipan77-gif/pipeline-digest/tree/v1.0.0)
+[首页](../README.md) · [操作手册](USAGE.md) · [v1.0.0 源码](https://github.com/yokipan77-gif/pipeline-digest/tree/v1.0.0)
 
 保留原项目，先把新版放到新目录中。运行 `python -m src.pipeline --demo --open` 确认环境。旧版下载过的模型和已有转写可以继续使用。
 
@@ -48,7 +50,7 @@ python -m src.pipeline --input "V1_LESSON_DIR/transcript.json" --title "第 3 �
 python -m src.pipeline --input "V1_LESSON_DIR/transcript.json" --title "第 3 讲" --mode local
 ```
 
-这两条命令都在新位置导入转写。已有旧笔记出现 `_error`、分段缺失或转写已修改时，优先用这种方式。若只有音轨，可直接 `--input "V1_LESSON_DIR/audio.opus"`。需要云端重新归纳时，先阅读[数据去向与费用说明](../USAGE.md#models)。
+这两条命令都在新位置导入转写。已有旧笔记出现 `_error`、分段缺失或转写已修改时，优先用这种方式。若只有音轨，可直接 `--input "V1_LESSON_DIR/audio.opus"`。需要云端重新归纳时，先阅读[数据去向与费用说明](USAGE.md#models)。
 
 不要对需要原样保留的旧目录直接运行 `--resume` 或 `--render`，这两个命令会原地更新文件。请先复制或迁移。
 

@@ -68,7 +68,26 @@ def screenshots(page_path):
         page.set_viewport_size({"width": 390, "height": 844})
         page.screenshot(path=ASSETS / "readme-quiz.png")
         english_screenshot(browser)
+        homepage_screenshot(browser)
         browser.close()
+
+
+def homepage_screenshot(browser):
+    """Use the public search interface and its fictional transcript for the README."""
+    page = browser.new_page(viewport={"width": 1240, "height": 820}, device_scale_factor=1.5)
+    page.goto((ROOT / "docs/index.html").as_uri())
+    page.locator(".hit").first.wait_for()
+    hero = page.locator(".hero").bounding_box()
+    page.screenshot(
+        path=ASSETS / "preview-zh.png",
+        clip={
+            "x": 0,
+            "y": hero["y"],
+            "width": page.viewport_size["width"],
+            "height": int(hero["height"]),
+        },
+    )
+    page.close()
 
 
 def english_screenshot(browser):

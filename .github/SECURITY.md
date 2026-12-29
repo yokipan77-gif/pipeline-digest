@@ -1,18 +1,14 @@
-# Privacy and security · 隐私与安全
-
-Use only authorized recordings. Keep reports, full transcripts, exported review sheets, signed links and credentials private. Local transcription uses your computer. Cloud summarization sends text to your selected provider. Check any forwarding by a local model service. Never put real course material or credentials in a public Issue, Discussion or PR.
-
-The public [demo](https://yokipan77-gif.github.io/pipeline-digest/) serves only fictional examples. Search runs in your browser with no recording upload control, project analytics or third-party scripts. Like other GitHub Pages sites, [GitHub logs visitor IP addresses for security](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages). Download the example HTML to read it offline.
-
-桌面社区和反馈按钮仅在用户点击时打开固定的公开 GitHub 链接，不会附带输入、日志、私人路径或凭据。公开演示站只含虚构的教学节选。GitHub Pages 会为安全目的记录访问者 IP 地址。
+# 隐私与安全 · Privacy and security
 
 本项目面向有授权的个人复习。请确认课程平台、授课者和相关人员允许你的使用方式，尤其是保留录音、调用外部模型和分享材料。
+
+桌面社区和反馈按钮仅在用户点击时打开固定的公开 GitHub 链接，不会附带输入、日志、私人路径或凭据。公开演示站只含虚构的教学节选。GitHub Pages 会为安全目的记录访问者 IP 地址。
 
 ## 报告、收藏与反馈
 
 复习页不会向项目维护者发送搜索、回听、收藏或自测记录。浏览器存储可用时保存偏好、书签位置和自测勾选状态。导出的 `review.txt` 包含课名、时间和选中的原句，请和其他课堂资料一样妥善保管。分享 HTML 会公开其中全部逐字稿。
 
-[试用表单](https://github.com/yokipan77-gif/pipeline-digest/issues/new?template=trial.yml)由用户主动填写，内容公开。请使用虚构示例。[维护者统计工具](docs/ENGAGEMENT.md)需要单独运行，只向 GitHub 请求仓库数据，默认快照保存在本机被 Git 忽略的目录。
+[试用表单](https://github.com/yokipan77-gif/pipeline-digest/issues/new?template=trial.yml)由用户主动填写，内容公开。请使用虚构示例。[维护者统计工具](../docs/ENGAGEMENT.md)需要单独运行，只向 GitHub 请求仓库数据，默认快照保存在本机被 Git 忽略的目录。
 
 ## 哪些信息会离开电脑
 
@@ -40,3 +36,9 @@ The public [demo](https://yokipan77-gif.github.io/pipeline-digest/) serves only 
 请勿公开提交真实媒体、签名 URL、Cookie、API 密钥、浏览器存储、完整日志或包含个人信息的逐字稿。普通问题可使用仓库内置的虚构示例复现。
 
 若发现敏感数据误发，请先撤销或轮换受影响的密钥、结束相关登录会话，再通过维护者可用的私密渠道报告。如仓库的 Security 页面提供私密报告入口，可在那里提交脱敏说明。公开 Issue 中只保留不含敏感细节的问题描述。
+
+## English overview
+
+Use only authorized recordings. Keep reports, full transcripts, exported review sheets, signed links and credentials private. Local transcription uses your computer. Cloud summarization sends text to your selected provider. Check any forwarding by a local model service. Never put real course material or credentials in a public Issue, Discussion or PR.
+
+The public [demo](https://yokipan77-gif.github.io/pipeline-digest/) serves only fictional examples. Search runs in your browser with no recording upload control, project analytics or third-party scripts. Like other GitHub Pages sites, [GitHub logs visitor IP addresses for security](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages). Download the example HTML to read it offline.

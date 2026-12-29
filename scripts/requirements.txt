@@ -1,0 +1,2 @@
+# 在项目根目录运行 python -m pip install -r scripts/requirements.txt。仅用命令行可运行 pip install .
+.[asr,browser]

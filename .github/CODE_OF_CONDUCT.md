@@ -1,4 +1,4 @@
-# Community guidelines · 社区行为准则
+# 社区行为准则 · Community guidelines
 
 These guidelines apply to Pipeline Digest discussions, issues, code reviews and activities organized on behalf of the project.
 

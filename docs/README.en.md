@@ -1,6 +1,6 @@
 # Pipeline Digest
 
-[Project home](../README.md) · [简体中文](../README.zh-CN.md) · [Interactive demo](https://yokipan77-gif.github.io/pipeline-digest/) · [Download the example](https://github.com/yokipan77-gif/pipeline-digest/releases/download/v3.0.0/simpsons-paradox.en.html) · [Four short demos](DEMOS.md) · [Quick start](#quick-start) · [Releases](https://github.com/yokipan77-gif/pipeline-digest/releases) · [MIT license](../LICENSE)
+[Project home](../README.md) · [中文手册](USAGE.md) · [Interactive demo](https://yokipan77-gif.github.io/pipeline-digest/?lang=en) · [Download the example](https://github.com/yokipan77-gif/pipeline-digest/releases/download/v3.0.0/simpsons-paradox.en.html) · [Four short demos](DEMOS.md) · [Quick start](#quick-start) · [Releases](https://github.com/yokipan77-gif/pipeline-digest/releases) · [MIT license](../LICENSE)
 
 **Turn lecture recordings into searchable offline notes.** Remember the lecturer saying “equal weights” but forget where? Type the phrase, select a timestamp and replay that part of the recording. Bookmark the explanation and export a short review sheet for your next study session.
 
@@ -28,7 +28,7 @@ In group A, 100 of 110 students took the harder test. In group B, 100 of 110 too
 
 </details>
 
-**Language settings.** The installed `pipeline-digest` command and `python -m pipeline_digest` use automatic speech detection and English reports unless you specify other settings. Use `--language zh` for Mandarin audio and `--output-language zh` for Chinese notes. The compatibility commands `fudan-digest` and `python -m src.pipeline` keep the v2 Chinese defaults. Excerpts and quoted answers retain the source wording. Desktop controls are bilingual. Some processing logs and errors remain in Chinese.
+**Language settings.** The installed `pipeline-digest` command and `python -m pipeline_digest` detect the spoken language and default to Chinese notes in the current source version. Use `--output-language en` for English notes. The v3.0.0 release defaults to English. The compatibility commands `fudan-digest` and `python -m src.pipeline` keep the v2 Chinese defaults. Excerpts and quoted answers retain the source wording. Desktop controls are bilingual. Some processing logs and errors remain in Chinese.
 
 ## Quick start
 
@@ -50,7 +50,7 @@ Already have a lecture MP4 and synchronized captions? Keep the audio track and s
 
 ```bash
 python -m pip install ".[media]"
-pipeline-digest lecture.mp4 --captions lecture.vtt --open
+pipeline-digest lecture.mp4 --captions lecture.vtt --output-language en --open
 ```
 
 Use a local WebVTT, SRT or timed transcript JSON file aligned to the same recording. The captions supply the timeline. Editing that file and repeating the command updates the notes while reusing unchanged audio. Paired recordings use separate folders from speech recognition jobs.
@@ -74,7 +74,7 @@ pipeline-digest --input "lecture.mp4" --language en --output-language en --model
 
 The first run may download model weights. To work offline, point `--model` at a local CTranslate2 model directory and add `--local-files-only`. For NVIDIA acceleration, see the [faster-whisper GPU setup](https://github.com/SYSTRAN/faster-whisper#gpu). The optional `.[cuda]` extra installs the CUDA 12 cuBLAS and cuDNN 9 libraries.
 
-**Windows desktop.** With Python and Tk installed, run `install.cmd` for media support, then double-click `start.cmd`. You can open `start.cmd` directly for subtitles. You can also run `pipeline-digest-studio`. Select English or 中文, pick a media file and attach optional captions. Community buttons open GitHub only when clicked.
+**Windows desktop.** With Python and Tk installed, run `scripts/install.cmd` for media support, then double-click `scripts/start.cmd`. You can open `scripts/start.cmd` directly for subtitles. You can also run `pipeline-digest-studio`. Select English or 中文, pick a media file and attach optional captions. Community buttons open GitHub only when clicked.
 
 ## Choose a summary mode
 
@@ -91,7 +91,7 @@ To try a local model, start an OpenAI-compatible service. The defaults match an 
 pipeline-digest --input docs/showcase/simpsons-paradox.en.json --mode local --output-language en --llm-model qwen3:4b --open
 ```
 
-For cloud summaries, set `DEEPSEEK_API_KEY` for DeepSeek or `DIGEST_API_KEY` for a custom HTTPS provider. Copy [config.example.json](../config.example.json) to `config.json` to change models or endpoints. The example explicitly selects Chinese. Remove the two language settings to use the new command’s defaults, or set `whisper_language` to `auto` and `output_language` to `en`. Cloud mode sends transcript text and section notes. Verify that you have permission to share that content.
+For cloud summaries, set `DEEPSEEK_API_KEY` for DeepSeek or `DIGEST_API_KEY` for a custom HTTPS provider. Copy [docs/config.example.json](config.example.json) to `config.json` in the project root to change models or endpoints. The example explicitly selects Chinese. Remove the two language settings to use the new command’s defaults, or set `whisper_language` to `auto` and `output_language` to `en`. Cloud mode sends transcript text and section notes. Verify that you have permission to share that content.
 
 <details>
 <summary>How do AI notes link back to the lecture?</summary>
@@ -123,12 +123,12 @@ Only process material you have permission to download and transcribe. Lesson rep
 
 ## Get involved
 
-[Ask a question](https://github.com/yokipan77-gif/pipeline-digest/discussions/new?category=q-a) · [Propose a collaboration](../COMMUNITY.md#collaboration) · [View discussions](https://github.com/yokipan77-gif/pipeline-digest/discussions)
+[Ask a question](https://github.com/yokipan77-gif/pipeline-digest/discussions/new?category=q-a) · [Propose a collaboration](COMMUNITY.md#collaboration) · [View discussions](https://github.com/yokipan77-gif/pipeline-digest/discussions)
 
-[Share a trial](https://github.com/yokipan77-gif/pipeline-digest/issues/new?template=trial.yml) · [Report a bug](https://github.com/yokipan77-gif/pipeline-digest/issues/new?template=bug.yml) · [Suggest an improvement](https://github.com/yokipan77-gif/pipeline-digest/issues/new?template=feature.yml) · [Find a small contribution](../CONTRIBUTING.md)
+[Share a trial](https://github.com/yokipan77-gif/pipeline-digest/issues/new?template=trial.yml) · [Report a bug](https://github.com/yokipan77-gif/pipeline-digest/issues/new?template=bug.yml) · [Suggest an improvement](https://github.com/yokipan77-gif/pipeline-digest/issues/new?template=feature.yml) · [Find a small contribution](../.github/CONTRIBUTING.md)
 
 The reports contain no analytics. Maintainers can take [manual GitHub snapshots](ENGAGEMENT.md) to compare aggregate visits, release downloads and voluntary reports.
 
 Pipeline Digest is an independent open-source project maintained by **Yoki** and contributors.
 
-Further reading in Chinese · [Tests and limitations](../TEST.md) · [Architecture](ARCHITECTURE.md) · [Upgrade from v1](MIGRATION.md) · [Privacy](../SECURITY.md)
+Further reading in Chinese · [Tests and limitations](TEST.md) · [Architecture](ARCHITECTURE.md) · [Upgrade from v1](MIGRATION.md) · [Privacy](../.github/SECURITY.md)

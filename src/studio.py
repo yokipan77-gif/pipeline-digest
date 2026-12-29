@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import locale
 import queue
 import sys
 import threading
@@ -26,14 +25,6 @@ DEFAULT = ("Default", "配置默认")
 REPOSITORY = "https://github.com/yokipan77-gif/pipeline-digest"
 COMMUNITY = REPOSITORY + "/discussions"
 FEEDBACK = REPOSITORY + "/issues/new/choose"
-
-
-def system_language() -> str:
-    try:
-        name = (locale.getlocale()[0] or "").lower()
-    except (ValueError, locale.Error):
-        name = ""
-    return "zh" if name.startswith(("zh", "chinese")) else "en"
 
 
 def language_defaults(cfg: Config, language: str) -> Config:
@@ -128,7 +119,7 @@ def arguments(
 
 
 class Studio:
-    def __init__(self, root):
+    def __init__(self, root, *, language: str = "zh"):
         import tkinter as tk
         from tkinter import ttk
 
@@ -139,14 +130,13 @@ class Studio:
         self.result = None
         self.destination = ""
         self.preferences = Preferences()
-        self.language = system_language()
+        self.language = language
         self.state = "ready"
         self.static = {}
         self.captions = ""
         self.previous_kind = "--input"
         self.note_summary = self.speech_summary = ""
         self.path = tk.StringVar(root)
-        self.root.title(f"Pipeline Digest　·　{__version__}")
         height = min(730, max(620, self.root.winfo_screenheight() - 105))
         self.root.geometry(f"875x{height}")
         self.root.minsize(740, 620)
@@ -163,10 +153,13 @@ class Studio:
         style.configure(
             "TButton",
             padding=(12, 8),
-            background="#f0f4f1",
+            background="#eaf1ed",
+            borderwidth=0,
+            relief="flat",
             foreground="#1c3c35",
             font=("Microsoft YaHei UI", 10),
         )
+        style.map("TButton", background=[("active", "#d9ebe3")])
         style.configure("TCombobox", padding=(7, 6), font=("Microsoft YaHei UI", 10))
         style.configure("TEntry", padding=(7, 7))
         style.configure("TProgressbar", thickness=4, background="#007764", troughcolor="#dde7df")
@@ -203,9 +196,12 @@ class Studio:
 
         header = row(0, True)
         title = tk.Label(
-            header, text="Pipeline Digest", font=("Segoe UI", 22, "bold"), fg="#006b58", bg="#f7f9f6"
+            header, text="Pipeline Digest", font=("Segoe UI", 20, "bold"), fg="#006b58", bg="#f7f9f6"
         )
         title.pack(side="left")
+        named(muted(header, font=("Microsoft YaHei UI", 11)), "Studio", "录音笔记").pack(
+            side="left", padx=12
+        )
         self.locale = combo(header, 11, ["English", "简体中文"])
         self.locale.current(int(self.language == "zh"))
         self.locale.pack(side="right")
@@ -318,6 +314,7 @@ class Studio:
 
     def switch_language(self, event=None):
         self.language = "zh" if self.locale.current() == 1 else "en"
+        self.root.title(f"Pipeline Digest · {self.t('Studio', '录音笔记')}   {__version__}")
         for widget, pair in self.static.items():
             widget.config(text=self.t(*pair))
         for box, choices in (
@@ -335,13 +332,13 @@ class Studio:
             self.append(
                 self.t(
                     "Choose Try demo for an offline sample. No account, model or API key is needed.",
-                    "第一次使用可点「体验示例」。不需要登录、模型或 API Key。",
+                    "点击「体验示例」，搜索“权重”，试着从时间戳找到原句。",
                 )
             )
             self.append(
                 self.t(
                     "Use only material you have permission to process. Some log entries are in Chinese.",
-                    "请只处理已获授权的内容。模型和云端密钥的配置方法见 USAGE.md。",
+                    "示例无需账号或模型。请只处理已获授权的内容，详见 docs/USAGE.md。",
                 )
             )
         self.set_status(self.state)
@@ -676,13 +673,13 @@ def main() -> int:
     try:
         import tkinter as tk
     except ImportError:
-        print("Install Tk or use pipeline-digest --help. 请安装 Tk 或使用命令行。", file=sys.stderr)
+        print("请安装 Tk，或运行 pipeline-digest --help 查看命令行用法。", file=sys.stderr)
         return 1
     try:
         root = tk.Tk()
     except tk.TclError:
         print(
-            "No desktop available. Use pipeline-digest --help. 当前没有可用的桌面，请使用命令行。",
+            "当前没有可用的桌面。请运行 pipeline-digest --help 查看命令行用法。",
             file=sys.stderr,
         )
         return 1

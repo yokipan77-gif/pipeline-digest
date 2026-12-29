@@ -1,6 +1,6 @@
 # 架构与数据流
 
-[首页](../README.md) · [操作手册](../USAGE.md) · [测试](../TEST.md)
+[首页](../README.md) · [操作手册](USAGE.md) · [测试](TEST.md)
 
 命令行与桌面端共用参数校验和任务执行器。没有语音或浏览器依赖时，Python 标准库仍可完成演示、字幕导入、模型 API 调用和离线排版。仓库内使用 `src` 模块，发布的 wheel 将同一份代码安装为 `pipeline_digest`。
 

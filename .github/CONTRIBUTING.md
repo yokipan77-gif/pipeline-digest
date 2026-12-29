@@ -1,6 +1,6 @@
-# Contributing to Pipeline Digest · 参与开发
+# 参与开发 · Pipeline Digest
 
-[Community and collaboration · 社区与合作](COMMUNITY.md) · [English quick start](README.md) · [中文使用手册](USAGE.md) · [Code of conduct · 行为准则](CODE_OF_CONDUCT.md)
+[Community and collaboration · 社区与合作](../docs/COMMUNITY.md) · [English quick start](../docs/README.en.md) · [中文使用手册](../docs/USAGE.md) · [Code of conduct · 行为准则](CODE_OF_CONDUCT.md)
 
 Questions about setup or using the app? [Ask in Q&A](https://github.com/yokipan77-gif/pipeline-digest/discussions/new?category=q-a). To organize a trial, suggest a workshop or explore another way to help, [start a discussion in General](https://github.com/yokipan77-gif/pipeline-digest/discussions/new?category=general).
 
@@ -24,11 +24,11 @@ Issue 对所有人公开。中英文均可。请勿上传真实课程、生成�
 
 ## Small contributions · 可以从这里开始
 
-- **Review the notes.** Compare the example with the [17 English passages](docs/showcase/simpsons-paradox.en.json). Flag a confusing question or an incorrect link by giving its timestamp and the expected passage.
-- **Check accessibility.** Try search → context → back using only a keyboard or a screen reader. Report the browser, the key you pressed and where focus landed. A minimal regression test belongs in [tests/test_browser.py](tests/test_browser.py).
-- **Check caption handling.** Try a two-line WebVTT cue containing an ampersand and a non-ASCII word. Compare text and timestamps after exporting and reloading. [tests/test_transcript.py](tests/test_transcript.py) shows how to add a small case.
+- **Review the notes.** Compare the example with the [17 English passages](../docs/showcase/simpsons-paradox.en.json). Flag a confusing question or an incorrect link by giving its timestamp and the expected passage.
+- **Check accessibility.** Try search → context → back using only a keyboard or a screen reader. Report the browser, the key you pressed and where focus landed. A minimal regression test belongs in [tests/test_browser.py](../tests/test_browser.py).
+- **Check caption handling.** Try a two-line WebVTT cue containing an ampersand and a non-ASCII word. Compare text and timestamps after exporting and reloading. [tests/test_transcript.py](../tests/test_transcript.py) shows how to add a small case.
 
-可以核对[中文示例原文](src/sample/transcript.json)和笔记的时间是否对应，只用键盘体验搜索、查看上下文和返回，也可以用虚构的两行 WebVTT 字幕验证导入和导出是否保留符号及时间。欢迎先提交复现步骤，或补一条回归测试。
+可以核对[中文示例原文](../src/sample/transcript.json)和笔记的时间是否对应，只用键盘体验搜索、查看上下文和返回，也可以用虚构的两行 WebVTT 字幕验证导入和导出是否保留符号及时间。欢迎先提交复现步骤，或补一条回归测试。
 
 ## Send a change · 提交修改
 
@@ -67,10 +67,10 @@ Install `.[asr]` for speech work. Keep unit tests independent of GPUs, model dow
 
 1. Focus on a single behavior. Explain what changed, how to reproduce it, how to recover on failure and which environments you tested. Respect normal sign-in, access and download restrictions.
 2. Add a regression test for fixes. Check cache reuse and invalidation when changing transcription, chunking, prompts or summaries.
-3. After report layout or script changes, run `python -m scripts.showcase --screenshots`. Keep the provenance of recorded model outputs, including [the Qwen3 4B snapshot](docs/showcase/qwen3-4b.json). Recheck any corresponding snapshots if sample inputs change.
+3. After report layout or script changes, run `python -m scripts.showcase --screenshots`. Keep the provenance of recorded model outputs, including [the Qwen3 4B snapshot](../docs/showcase/qwen3-4b.json). Recheck any corresponding snapshots if sample inputs change.
 4. Run `python -m scripts.scale_check` for library changes. For a release, run `python -m build` and `python -m scripts.validate_release --wheel dist` in a Git checkout.
 5. Inspect `git diff --cached --check` and `git diff --cached --name-only`. Keep media, personal data, secrets, logs, configuration and output folders out of commits. Use synthetic examples for screenshots.
 
 一次修改聚焦一个行为。写明入口、配置变化、复现步骤、失败后如何恢复、测试命令和未覆盖的环境。新增平台入口需尊重正常的认证、访问和媒体下载限制。为修复添加回归测试，改动转写、切分、提示词或总结时核对缓存失效条件。
 
-修改模板、样式或脚本后，请用上面的 `scripts.showcase` 命令重建公开示例。保留模型实跑快照的出处，改变示例转写时重新验证对应结果。跨课检索改动需验证规模测试，发布前检查安装包。检查暂存差异和文件列表，避免提交私人材料、密钥、日志、配置或输出目录。截图只用虚构内容。更完整的验证方法见 [TEST.md](TEST.md)。
+修改模板、样式或脚本后，请用上面的 `scripts.showcase` 命令重建公开示例。保留模型实跑快照的出处，改变示例转写时重新验证对应结果。跨课检索改动需验证规模测试，发布前检查安装包。检查暂存差异和文件列表，避免提交私人材料、密钥、日志、配置或输出目录。截图只用虚构内容。更完整的验证方法见 [TEST.md](../docs/TEST.md)。

@@ -1,2 +1,0 @@
-# Media + optional browser integration. Use "pip install ." for the lightweight CLI.
-.[asr,browser]

@@ -24,7 +24,9 @@ def test_v3_defaults_respect_explicit_choices(tmp_path, monkeypatch):
     write_json(Path("config.json"), {"whisper_language": "zh", "output_language": "zh"})
     assert pipeline.cli(["talk.mp4"]) == 0
     assert pipeline.cli(["talk.mp4", "--output-language", "en", "--language", "fr"]) == 0
-    assert actual == [("en", "auto"), ("zh", "zh"), ("zh", "zh"), ("en", "fr")]
+    write_json(Path("config.json"), {"whisper_language": "ja", "output_language": "en"})
+    assert pipeline.cli(["talk.mp4"]) == 0
+    assert actual == [("zh", "auto"), ("zh", "zh"), ("zh", "zh"), ("en", "fr"), ("en", "ja")]
     cfg = Config({"mode": "local"}).override(output_language=None).override(whisper_language="en")
     assert cfg.was_set("mode") and cfg.was_set("whisper_language")
     assert not cfg.was_set("output_language")

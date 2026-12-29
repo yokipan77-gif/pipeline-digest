@@ -25,114 +25,103 @@ from .transcript import SUBTITLES
 def parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(
         prog="pipeline-digest",
-        description="Turn recordings and captions into searchable offline notes. 音视频与字幕转离线笔记。",
-        formatter_class=argparse.RawDescriptionHelpFormatter,
-        epilog="""Examples
+        add_help=False,
+        usage=argparse.SUPPRESS,
+        description="""Pipeline Digest · 录音笔记
+将音视频或字幕整理成可搜索、可回听的离线笔记。
+
   pipeline-digest --demo --open
-  pipeline-digest recording.mp4 --captions slides.vtt --open
-  pipeline-digest talk.mp3 --language en --mode local
-  pipeline-digest lesson.srt --output-language zh
-  pipeline-digest --library output --open
-
-The new command defaults to speech detection and English notes. The v2 alias
-fudan-digest and python -m src.pipeline keep the Chinese defaults.
-Local excerpts are the default. --mode ai sends text to the configured cloud service.
-默认本机摘录。--mode ai 会把转写和笔记发送给云端服务。
-
-Questions and collaboration  https://github.com/yokipan77-gif/pipeline-digest/discussions
-Report an issue               https://github.com/yokipan77-gif/pipeline-digest/issues/new/choose""",
+  pipeline-digest lesson.srt --open
+  pipeline-digest talk.mp4 --captions talk.vtt --open
+  pipeline-digest --library output --open""",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog="""默认在本机摘录原句，生成中文笔记。英文笔记请加 --output-language en。
+--mode ai 会把转写和笔记发给配置的云端服务。
+使用指南  https://github.com/yokipan77-gif/pipeline-digest/blob/main/docs/USAGE.md""",
     )
-    ap.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
-    ap.add_argument(
-        "source", nargs="?", help="File, folder or direct HTTPS media URL · 文件、文件夹或直链"
+    general = ap.add_argument_group("常用选项")
+    general.add_argument("-h", "--help", action="help", help="显示使用说明")
+    general.add_argument(
+        "--version", action="version", help="显示版本号", version=f"%(prog)s {__version__}"
     )
-    entry = ap.add_mutually_exclusive_group()
-    entry.add_argument("--demo", action="store_true", help="Offline fictional lesson · 离线示例")
-    entry.add_argument("--doctor", action="store_true", help="Check the environment locally · 环境检查")
+    general.add_argument(
+        "source", nargs="?", metavar="输入", help="本地音视频、字幕、文件夹或 HTTPS 媒体直链"
+    )
+    entry = general.add_mutually_exclusive_group()
+    entry.add_argument("--demo", action="store_true", help="离线示例")
+    entry.add_argument("--doctor", action="store_true", help="环境检查")
     entry.add_argument(
-        "--input", type=Path, metavar="FILE", help="Media, SRT, WebVTT or transcript JSON · 本地文件"
+        "--input", type=Path, metavar="FILE", help="音视频、SRT、WebVTT 或带时间的 JSON 文件"
     )
-    entry.add_argument("--folder", type=Path, help="Process files in one folder · 批处理本层文件")
-    entry.add_argument("--url", metavar="HTTPS", help="Direct HTTPS media link · 音视频直链")
-    entry.add_argument(
-        "--resume", type=Path, metavar="DIR", help="Resume from a transcript or audio track · 续跑"
-    )
-    entry.add_argument(
-        "--render", type=Path, metavar="DIR", help="Refresh existing HTML and Markdown · 重新排版"
-    )
-    entry.add_argument(
-        "--migrate", type=Path, metavar="V1_DIR", help="Copy and convert v1 notes · 升级旧笔记"
-    )
-    entry.add_argument(
-        "--library", type=Path, metavar="DIR", help="Build a full-text search page · 跨课检索"
-    )
-    entry.add_argument("--course-id", help="Fudan icourse only · 复旦课程 ID")
-    ap.add_argument(
+    entry.add_argument("--folder", type=Path, help="批处理本层文件")
+    entry.add_argument("--url", metavar="HTTPS", help="音视频直链")
+    entry.add_argument("--resume", type=Path, metavar="DIR", help="从已有音轨或转写继续处理")
+    entry.add_argument("--render", type=Path, metavar="DIR", help="重新排版")
+    entry.add_argument("--migrate", type=Path, metavar="V1_DIR", help="升级旧笔记")
+    entry.add_argument("--library", type=Path, metavar="DIR", help="跨课检索")
+    entry.add_argument("--course-id", help="复旦课程 ID")
+    general.add_argument(
         "--captions",
         type=Path,
         metavar="FILE",
-        help="Pair media with synced SRT, VTT or transcript JSON and skip ASR · 配套字幕，跳过语音识别",
+        help="载入同步的 SRT、VTT 或转写 JSON，跳过语音识别",
     )
-    ap.add_argument("--limit", type=int, help="First N items in a batch · 批量上限")
-    ap.add_argument("--config", type=Path, help="Configuration file · 配置文件")
-    ap.add_argument("--output-dir", type=Path, help="Output root · 输出目录")
-    ap.add_argument("--title", help="Title for one input · 标题")
-    ap.add_argument(
-        "--output-language", choices=("zh", "en"), help="Report and AI note language · 笔记语言"
+    general.add_argument("--limit", type=int, help="批量上限")
+    general.add_argument("--config", type=Path, help="配置文件")
+    general.add_argument("--output-dir", type=Path, help="输出目录")
+    general.add_argument("--title", help="标题")
+    general.add_argument(
+        "--output-language", choices=("zh", "en"), help="笔记语言，默认 zh（中文），英文用 en"
     )
-    ap.add_argument(
+    general.add_argument(
         "--mode",
         choices=["extractive", "transcript", "local", "ai"],
-        help="Excerpts, transcript, local model or cloud model · 摘录、转写、本机或云端模型",
+        help="摘录、转写、本机或云端模型",
     )
-    ap.add_argument("--llm-model", help="Chat model · 聊天模型名称")
-    ap.add_argument("--workers", type=int, help="Concurrent summaries, 1–8 · 并行总结数")
-    ap.add_argument(
-        "--audio-format", choices=["opus", "wav"], default="opus", help="Audio track · 音轨格式"
-    )
-    ap.add_argument("--keep-video", action="store_true", help="Keep downloaded media · 保留下载原件")
-    ap.add_argument(
+    general.add_argument("--llm-model", help="聊天模型名称")
+    general.add_argument("--workers", type=int, help="并行总结数，范围 1 至 8")
+    general.add_argument("--audio-format", choices=["opus", "wav"], default="opus", help="音轨格式")
+    general.add_argument("--keep-video", action="store_true", help="保留下载原件")
+    general.add_argument(
         "--force-from",
         choices=["download", "transcribe", "summary"],
-        help="Rerun a stage · 重做指定步骤",
+        help="从下载、转写或摘要阶段重新开始",
     )
-    ap.add_argument("--open", action="store_true", help="Open the result in a browser · 打开结果")
-    speech = ap.add_argument_group("Local speech recognition · 本机转写")
-    speech.add_argument("--language", help="Spoken language, e.g. auto, en, zh · 语音识别语种")
-    speech.add_argument("--device", choices=["auto", "cuda", "cpu"], help="Whisper device · 推理设备")
-    speech.add_argument("--model", help="Whisper model name or directory · 型号或模型目录")
-    speech.add_argument("--compute-type", help="Precision, e.g. float16, int8 · 精度")
-    speech.add_argument("--batch-size", type=int, help="Whisper batch size · 转写批次大小")
-    speech.add_argument("--hotwords", help="Vocabulary hints · 术语提示")
+    general.add_argument("--open", action="store_true", help="完成后在浏览器中打开笔记")
+    speech = ap.add_argument_group("本机语音识别")
+    speech.add_argument("--language", help="录音语种，如 auto、zh 或 en")
+    speech.add_argument("--device", choices=["auto", "cuda", "cpu"], help="推理设备")
+    speech.add_argument("--model", help="型号或模型目录")
+    speech.add_argument("--compute-type", help="计算精度，如 float16 或 int8")
+    speech.add_argument("--batch-size", type=int, help="转写批次大小")
+    speech.add_argument("--hotwords", help="提供专有名词以辅助识别")
     speech.add_argument(
         "--word-timestamps",
         action="store_true",
         default=None,
-        help="Refine caption boundaries · 词级对齐",
+        help="词级对齐",
     )
     speech.add_argument(
         "--local-files-only",
         action="store_true",
         default=None,
-        help="Disable model downloads · 仅用已有模型",
+        help="仅用已有模型",
     )
     adapter = ap.add_argument_group(
-        "Optional integration · 复旦 icourse",
-        "Pass an authorized livingroom URL as the source, or use --course-id with one option below.",
+        "复旦 icourse（可选）",
+        "输入已授权的课程回放链接，或将 --course-id 与下列一项搭配使用。",
     )
     course = adapter.add_mutually_exclusive_group()
-    course.add_argument("--sub-id", help="One lesson · 单节 ID")
-    course.add_argument("--all", action="store_true", help="Available recordings · 整门课录像")
-    course.add_argument("--list", action="store_true", help="List available lessons · 查看目录")
-    adapter.add_argument("--tenant-code", help="Tenant code · 租户，默认 222")
+    course.add_argument("--sub-id", help="单节 ID")
+    course.add_argument("--all", action="store_true", help="整门课录像")
+    course.add_argument("--list", action="store_true", help="查看目录")
+    adapter.add_argument("--tenant-code", help="租户，默认 222")
     adapter.add_argument(
         "--browser",
         choices=["chrome", "msedge", "chromium"],
-        help="Dedicated login window · 专用登录窗口",
+        help="专用登录窗口",
     )
-    adapter.add_argument(
-        "--cdp-port", type=int, help="Existing local debug browser · 已启动的本机调试浏览器"
-    )
+    adapter.add_argument("--cdp-port", type=int, help="已启动的本机调试浏览器")
     for name in ("cookies", "download", "transcribe", "summarize"):
         ap.add_argument("--skip-" + name, action="store_true", help=argparse.SUPPRESS)
     return ap
@@ -148,13 +137,13 @@ def _resolve_source(a: argparse.Namespace, ap: argparse.ArgumentParser) -> None:
         try:
             parts = urlsplit(value)
             if parts.scheme != "https":
-                ap.error("Use HTTPS for remote media. 远程媒体请用 HTTPS。")
+                ap.error("远程媒体请用 HTTPS。")
             if parts.hostname == "icourse.fudan.edu.cn" and parts.path.rstrip("/") == "/livingroom":
                 a.livingroom_url = value
             else:
                 a.url = value
         except ValueError:
-            ap.error("Invalid media URL. 链接格式不正确。")
+            ap.error("链接格式不正确。")
     elif Path(value).expanduser().is_dir():
         a.folder = Path(value)
     else:
@@ -178,15 +167,13 @@ def parse_args(argv=None) -> argparse.Namespace:
         a.course_id,
     ]
     if sum(map(bool, sources)) != 1:
-        ap.error("Choose one source. 请只选一个输入。第一次使用可运行 --demo --open。")
+        ap.error("请只选一个输入。第一次使用可运行 --demo --open。")
     _resolve_source(a, ap)
     if a.captions:
         if not (a.url or (a.input and a.input.suffix.lower() in MEDIA_EXTENSIONS)):
-            ap.error(
-                "--captions requires one media file or direct URL. 配套字幕只适用于单个音视频或直链。"
-            )
+            ap.error("--captions 只适用于单个音视频或直链。")
         if a.force_from == "transcribe":
-            ap.error("--captions skips speech recognition. 使用配套字幕时不能强制转写。")
+            ap.error("使用 --captions 配套字幕时不能强制转写。")
     if bool(a.course_id) != bool(a.sub_id or a.all or a.list):
         ap.error("--course-id 需要且只能搭配 --sub-id、--all 或 --list 之一。")
     if a.limit is not None and (a.limit < 1 or not (a.all or a.folder)):
@@ -318,7 +305,7 @@ def run(a: argparse.Namespace, cfg: Config) -> tuple[Path | None, int]:
 
 
 def cli(argv=None) -> int:
-    """International defaults for the v3 entry point. Explicit settings always win."""
+    """Detect speech automatically unless configured. Notes default to Chinese."""
     return main(argv, international=True)
 
 
@@ -330,11 +317,8 @@ def main(argv=None, *, international: bool = False) -> int:
     start = time.monotonic()
     try:
         cfg = configured(args)
-        if international:
-            cfg = cfg.override(
-                output_language=None if cfg.was_set("output_language") else "en",
-                whisper_language=None if cfg.was_set("whisper_language") else "auto",
-            )
+        if international and not cfg.was_set("whisper_language"):
+            cfg = cfg.override(whisper_language="auto")
         path, failed = run(args, cfg)
         if path:
             if cfg["output_language"] == "en":

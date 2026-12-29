@@ -1,81 +1,104 @@
 <!doctype html>
-<html lang="en" dir="ltr">
+<html lang="zh-CN">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
-<meta name="description" content="Turn lectures, talks and tutorials into searchable offline notes. Try a fictional statistics lecture in your browser.">
-<title>Pipeline Digest · Searchable notes from recordings</title>
-<meta property="og:title" content="Pipeline Digest">
-<meta property="og:description" content="Search a fictional lecture, read a passage in context and make a review sheet.">
-<meta property="og:image" content="https://yokipan77-gif.github.io/pipeline-digest/assets/readme-en.png">
+<title>Pipeline Digest · 录音笔记</title>
+<meta name="description" content="把课程录音、访谈和字幕整理成可搜索的离线笔记。搜索原句，按时间回听，导出复习单。">
+<meta property="og:title" content="Pipeline Digest · 录音笔记">
+<meta property="og:description" content="在浏览器中搜索一节统计课，点击时间戳核对上下文。">
+<meta property="og:image" content="https://yokipan77-gif.github.io/pipeline-digest/assets/preview-zh.png">
 <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
-<link rel="stylesheet" href="assets/site.css">
+<link rel="stylesheet" href="assets/site.css?v=zh1">
 <script defer src="assets/lesson-data.js"></script>
-<script defer src="assets/site.js"></script>
+<script defer src="assets/site.js?v=zh1"></script>
 </head>
 <body>
-<header><div class="wrap head">
-  <a href="./" class="brand"><img src="assets/mark.svg" width="36" height="36" alt="">Pipeline Digest</a>
-  <nav aria-label="Navigation">
-    <a id="guide" href="https://github.com/yokipan77-gif/pipeline-digest/blob/main/docs/README.en.md" data-zh="使用指南">Guide</a>
-    <a href="https://github.com/yokipan77-gif/pipeline-digest/discussions" data-zh="社区">Community</a>
-    <a href="https://github.com/yokipan77-gif/pipeline-digest">GitHub ↗</a>
-    <a class="switch" href="?lang=zh" lang="zh-CN">中文</a>
-  </nav>
-</div></header>
-<main class="wrap">
-  <section class="hero">
+<header>
+  <div class="wrap bar">
+    <a class="brand" href="./"><img src="assets/mark.svg" width="34" height="34" alt="">Pipeline Digest</a>
+    <nav aria-label="导航">
+      <a href="#source" data-en="Code">核心代码</a>
+      <a id="guide" href="https://github.com/yokipan77-gif/pipeline-digest/blob/main/docs/USAGE.md" data-en="Guide">使用指南</a>
+      <a class="github" href="https://github.com/yokipan77-gif/pipeline-digest">GitHub ↗</a>
+      <a class="switch" href="?lang=en" lang="en">English</a>
+    </nav>
+  </div>
+</header>
+<main>
+  <section class="wrap hero">
     <div class="copy">
-      <a class="tag" href="https://github.com/yokipan77-gif/pipeline-digest/releases/tag/v3.0.0"><b>v3.0</b><span data-zh="开源 · 本机优先">Open source · Local first</span></a>
-      <h1><span data-zh="在录音里，">Search your</span><br><em data-zh="找回那句话。">recordings.</em></h1>
-      <p data-zh="把网课、讲座和访谈整理成可搜索的离线笔记。点时间回听原话，给重点加书签，导出自己的复习单。">Turn lectures, talks and interviews into offline notes. Replay a phrase at its timestamp, bookmark it and export a personal review sheet.</p>
+      <div class="eyebrow"><i></i><span data-en="Local first">本机运行</span><span class="sep"></span>Python 3.10+</div>
+      <h1><span data-en="Find the words.">在录音里，</span><br><em data-en="Replay the moment.">找回那句话。</em></h1>
+      <p data-en="Turn lectures, interviews and captions into searchable offline notes. Jump back to the recording and save the passages worth revisiting.">把录音和字幕整理成离线笔记。搜索原句，按时间回听，收藏重点并导出复习单。</p>
       <div class="buttons">
-        <a class="primary" id="try" href="showcase/simpsons-paradox.en.html"><span data-zh="打开互动示例">Try the notebook</span><span aria-hidden="true">→</span></a>
-        <a class="secondary" href="https://github.com/yokipan77-gif/pipeline-digest/releases/latest"><span data-zh="下载软件">Download</span><span aria-hidden="true">↓</span></a>
+        <a id="try" href="showcase/preview.html"><span data-en="Open notebook">打开示例笔记</span><span aria-hidden="true">↗</span></a>
+        <a href="https://github.com/yokipan77-gif/pipeline-digest/archive/refs/heads/main.zip">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg><span data-en="Source ZIP">下载源码</span>
+        </a>
       </div>
-      <small data-zh="试用无需安装、账号或显卡。">No setup, account or GPU needed for the demo.</small>
+      <small data-en="The demo uses fictional text. No audio, sign-in or setup.">示例使用虚构课堂逐字稿，不含录音，无需登录或安装。</small>
     </div>
-    <div class="stage">
-      <div class="notebook">
-        <div class="paper-head"><span class="section-label" data-zh="虚构短课 · 仅含转写">Fictional lesson · Transcript only</span><time>10:46</time></div>
-        <h2 data-zh="辛普森悖论">Simpson’s paradox</h2>
-        <p class="hint" data-zh="搜索一个关键词，点选原句查看前后文。">Try a search. Select any result to read it in context.</p>
-        <label class="search">
-          <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.8"/><path d="m15 15 6 6"/></svg>
-          <input id="query" aria-label="Search this transcript" type="search" value="weights" placeholder="Search transcript" autocomplete="off" spellcheck="false">
-          <kbd>/</kbd>
-        </label>
-        <div class="count"><span role="status" id="total"></span><button type="button" id="reset" data-zh="重置示例">Reset example</button></div>
-        <div class="hits"></div>
-        <noscript><a href="showcase/simpsons-paradox.en.html#seg-13">Read the passage at 08:32</a></noscript>
+    <div class="notebook">
+      <div class="paper-head">
+        <span class="subject" data-en="Statistics · Demo">统计学 · 示例课堂</span>
+        <time datetime="PT10M46S">10:46</time>
       </div>
+      <h2 data-en="Simpson’s paradox">辛普森悖论</h2>
+      <label class="search">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.8"/><path d="m15 15 6 6"/></svg>
+        <input id="query" aria-label="搜索示例逐字稿" type="search" value="权重" placeholder="搜索课堂原文" autocomplete="off" spellcheck="false">
+        <kbd>/</kbd>
+      </label>
+      <div class="suggestions">
+        <button type="button" class="term" data-en="weights">权重</button>
+        <button type="button" class="term" data-en="pass rate">通过率</button>
+        <button type="button" class="term">60%</button>
+        <button type="button" id="reset" data-en="Reset">重置</button>
+      </div>
+      <div class="results"><span id="total" role="status"></span><span data-en="Select a line to see context">点选原句查看上下文</span></div>
+      <div class="hits"></div>
+      <noscript><a href="showcase/preview.html">阅读中文示例笔记 →</a></noscript>
     </div>
   </section>
-  <section class="more">
-    <article>
-      <span class="item">01</span>
-      <h2 data-zh="从手边的文件开始">Start with a file</h2>
-      <p data-zh="本机 GPU 或 CPU 负责转写。已有字幕时，直接配上原录音即可回听。">Transcribe with your GPU or CPU. Already have captions? Pair them with your recording and skip transcription.</p>
-      <a id="setup" href="https://github.com/yokipan77-gif/pipeline-digest/blob/main/docs/README.en.md#quick-start" data-zh="查看安装步骤 →">Get started →</a>
-    </article>
-    <article>
-      <span class="item">02</span>
-      <h2 data-zh="核对模型的归纳">Check an AI claim</h2>
-      <p data-zh="试读本机 Qwen3 4B 生成的章节笔记，点击近似时间，核对模型用词和原句。">Compare notes from a local Qwen3 4B run with the original passages. The ≈ symbol marks an approximate match.</p>
-      <a id="model" href="showcase/qwen3-4b.en.html" data-zh="打开模型实跑结果 →">Read the AI notes →</a>
-    </article>
-    <article>
-      <span class="item">03</span>
-      <h2 data-zh="参与项目">Share your experience</h2>
-      <p data-zh="哪个步骤有帮助，哪里遇到了困难？欢迎用虚构示例反馈，或提议一次社区试用。">Tell us where you got stuck using the fictional lesson. You can also suggest a workshop or a community trial.</p>
-      <a href="https://github.com/yokipan77-gif/pipeline-digest/issues/new?template=trial.yml" data-zh="试用反馈 ↗">Feedback ↗</a>
-      <a href="https://github.com/yokipan77-gif/pipeline-digest/discussions/new?category=general" data-zh="合作提议 ↗">Collaborate ↗</a>
-    </article>
+  <section id="source">
+    <div class="wrap code-grid">
+      <div>
+        <h2 data-en="Inside the pipeline">从源码开始</h2>
+        <p data-en="Follow one recording from input to a self-contained HTML file.">一段录音如何变成一份可离线阅读的 HTML 笔记？</p>
+        <ul class="files">
+          <li><a href="https://github.com/yokipan77-gif/pipeline-digest/blob/main/src/pipeline.py"><code>pipeline.py</code><span data-en="CLI and input routing">命令行与输入解析</span></a></li>
+          <li><a href="https://github.com/yokipan77-gif/pipeline-digest/blob/main/src/transcribe.py"><code>transcribe.py</code><span data-en="Local transcription">本机语音转写</span></a></li>
+          <li><a href="https://github.com/yokipan77-gif/pipeline-digest/blob/main/src/render_html.py"><code>render_html.py</code><span data-en="Offline notebook">离线笔记生成</span></a></li>
+        </ul>
+      </div>
+      <div>
+        <div class="terminal">
+          <div class="modes">
+            <button type="button" aria-pressed="true" data-en="Demo">离线示例</button>
+            <button type="button" aria-pressed="false" data-en="Captions">配套字幕</button>
+            <button type="button" aria-pressed="false" data-en="Speech">语音转写</button>
+          </div>
+          <pre><code id="command">python -m src.pipeline --demo --open</code></pre>
+          <div class="footline"><span data-en="From the repository root">在源码根目录运行</span><button type="button" id="copy" data-en="Copy">复制命令</button></div>
+        </div>
+        <div class="links">
+          <a id="setup" href="https://github.com/yokipan77-gif/pipeline-digest/blob/main/docs/USAGE.md#setup" data-en="Installation guide →">安装与配置 →</a>
+          <a id="model" href="showcase/qwen3-4b.html" data-en="Qwen3 sample notes →">查看 Qwen3 摘要示例 →</a>
+        </div>
+      </div>
+    </div>
   </section>
 </main>
-<footer class="wrap"><span data-zh="本页仅使用虚构数据，检索在浏览器中完成。">This demo searches fictional text in your browser.</span>
-<div><a href="https://github.com/yokipan77-gif/pipeline-digest/blob/main/SECURITY.md" data-zh="隐私">Privacy</a> · <a href="https://github.com/yokipan77-gif/pipeline-digest/blob/main/LICENSE">MIT</a> · <a href="https://github.com/yokipan77-gif/pipeline-digest">GitHub ↗</a></div></footer>
+<footer class="wrap">
+  <span>Pipeline Digest · <a href="https://github.com/yokipan77-gif/pipeline-digest/blob/main/LICENSE">MIT</a></span>
+  <div>
+    <a href="https://github.com/yokipan77-gif/pipeline-digest/blob/main/.github/SECURITY.md" data-en="Privacy">隐私说明</a>
+    <a href="https://github.com/yokipan77-gif/pipeline-digest/discussions" data-en="Community">社区交流</a>
+    <a href="https://github.com/yokipan77-gif/pipeline-digest/issues/new/choose" data-en="Feedback">反馈问题</a>
+  </div>
+</footer>
 </body>
 </html>

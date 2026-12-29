@@ -59,12 +59,16 @@ def test_doctor_without_asr_fails_for_explicit_cuda(monkeypatch, tmp_path):
 
 
 @pytest.mark.parametrize(
-    ("name", "expected"),
-    [("Chinese (Simplified)_China", "zh"), ("zh_TW", "zh"), ("en_GB", "en"), (None, "en")],
+    ("locale", "configured", "expected"),
+    [
+        ("zh", {}, "zh"),
+        ("en", {}, "en"),
+        ("zh", {"output_language": "en"}, "en"),
+        ("en", {"output_language": "zh"}, "zh"),
+    ],
 )
-def test_desktop_locale(monkeypatch, name, expected):
-    monkeypatch.setattr(studio.locale, "getlocale", lambda: (name, None))
-    assert studio.system_language() == expected
+def test_desktop_note_language(locale, configured, expected):
+    assert studio.language_defaults(Config(configured), locale)["output_language"] == expected
 
 
 def test_english_desktop_defaults_preserve_file_and_session_choices():
@@ -106,10 +110,13 @@ def test_native_desktop_language_links_and_offline_demo(monkeypatch, tmp_path):
     root.withdraw()
     links = []
     monkeypatch.setattr(studio.webbrowser, "open", lambda url: links.append(url) or True)
-    monkeypatch.setattr(studio, "system_language", lambda: "en")
     try:
         app = studio.Studio(root)
         root.update_idletasks()
+        assert app.language == "zh" and app.demo["text"] == "体验示例"
+        assert "录音笔记" in root.title()
+        app.locale.current(0)
+        app.switch_language()
         assert app.source.current() == 0 and app.demo["text"] == "Try demo"
         assert app.source["values"][-2].startswith("Fudan icourse")
         assert app.attach.instate(("disabled",))

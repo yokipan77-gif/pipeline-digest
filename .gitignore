@@ -69,3 +69,7 @@ build/
 Thumbs.db
 .idea/
 .vscode/
+
+# Optional local shortcuts to scripts/
+/start.cmd
+/install.cmd
